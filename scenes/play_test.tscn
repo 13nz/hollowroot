@@ -1,17 +1,17 @@
 [gd_scene format=4 uid="uid://cgnxyi3wsu16e"]
 
-[ext_resource type="TileSet" uid="uid://ds12ume8cgahc" path="res://assets/tilemaps/godot_tile_test/tileset_godot_tile.tres" id="1_0wfyh"]
-[ext_resource type="PackedScene" uid="uid://c43yc6j1vmimh" path="res://scenes/player.tscn" id="2_sugp2"]
-[ext_resource type="Script" uid="uid://dkvxwdmnjrdff" path="res://scripts/player/player.gd" id="3_sugp2"]
+[ext_resource type="TileSet" uid="uid://ds12ume8cgahc" path="res://assets/tilemaps/godot_tile_test/tileset_godot_tile.tres" id="1_64pqj"]
+[ext_resource type="PackedScene" uid="uid://c43yc6j1vmimh" path="res://scenes/player.tscn" id="2_eu7e0"]
+[ext_resource type="Script" uid="uid://dkvxwdmnjrdff" path="res://scripts/player/player.gd" id="3_p0n5d"]
 
-[node name="Main" type="Node2D" unique_id=1043135633]
+[node name="PlayTest" type="Node2D" unique_id=1043135633]
 
 [node name="Ground" type="TileMapLayer" parent="." unique_id=1250420041]
 tile_map_data = PackedByteArray("AAD+/wEAAAAAAAAAAAD//wEAAAABAAAAAAAAAAEAAAABAAAAAAABAAEAAAABAAAAAAACAAEAAAABAAAAAAADAAEAAAABAAAAAAAEAAEAAAABAAAAAAAFAAEAAAABAAEAAAAFAAAAAAAAAAAAAAAGAP//AAAAAAAAAAAHAP//AAABAAAAAAAHAAAAAAABAAEAAAAHAAEAAAABAAEAAAAGAAEAAAABAAEAAAAGAAAAAAABAAEAAAAIAP//AAABAAEAAAAIAP7/AAAAAAEAAAAIAP3/AAAAAAAAAAAJAP3/AAACAAAAAAAJAP7/AAACAAEAAAAJAP//AAACAAEAAAAJAAAAAAACAAEAAAAJAAEAAAACAAEAAAAIAAEAAAABAAEAAAAIAAAAAAABAAEAAAAJAAIAAAACAAEAAAAIAAIAAAABAAEAAAAHAAIAAAABAAEAAAAGAAIAAAABAAEAAAAFAAIAAAABAAEAAAAEAAIAAAABAAEAAAADAAIAAAABAAEAAAACAAIAAAABAAEAAAABAAIAAAABAAEAAAAAAAIAAAABAAEAAAD//wIAAAABAAEAAAD+/wIAAAABAAEAAAD9/wIAAAABAAAAAAD8/wIAAAABAAEAAAD8/wEAAAACAAAAAAD7/wEAAAABAAEAAAD7/wAAAAACAAEAAAD7////AAACAAAAAAD6////AAAAAAAAAAD6/wAAAAAAAAEAAAD6/wEAAAAAAAEAAAD7/wIAAAABAAEAAAD7/wMAAAABAAIAAAD8/wMAAAABAAIAAAD9/wMAAAABAAIAAAD+/wMAAAABAAIAAAD6/wIAAAAAAAEAAAD6/wMAAAAAAAIAAAD//wMAAAABAAIAAAAAAAMAAAABAAIAAAABAAMAAAABAAIAAAACAAMAAAABAAIAAAADAAMAAAABAAIAAAAEAAMAAAABAAIAAAAFAAMAAAABAAIAAAAGAAMAAAABAAIAAAAHAAMAAAABAAIAAAAIAAMAAAABAAIAAAAJAAMAAAACAAIAAAA=")
-tile_set = ExtResource("1_0wfyh")
+tile_set = ExtResource("1_64pqj")
 
-[node name="Player" parent="." unique_id=2024297827 instance=ExtResource("2_sugp2")]
-script = ExtResource("3_sugp2")
+[node name="Player" parent="." unique_id=2024297827 instance=ExtResource("2_eu7e0")]
+script = ExtResource("3_p0n5d")
 movement_mode = 1
 platformer_run_speed = 180.0
 dash_speed = 400.0

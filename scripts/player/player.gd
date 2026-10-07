@@ -22,6 +22,10 @@ enum MovementMode {
 @export var dash_speed: float = 300.0
 @export var dash_duration: float = 0.15
 
+@export_category("animation")
+@export var walk_animation_speed: float = 1.0
+@export var run_animation_speed: float = 1.5
+
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
 
 # stores the direction the player is facing
@@ -77,12 +81,15 @@ func handle_platformer_movement(delta: float) -> void:
 	# reset the air dash after landing
 	if is_on_floor():
 		has_air_dashed = false
-		is_dashing = false
-		dash_timer = 0.0
+
+		if is_dashing:
+			is_dashing = false
+			dash_timer = 0.0
+			velocity.x = 0.0
 
 	var direction: float = Input.get_axis(
 		"move_left",
-        "move_right"
+		"move_right"
 	)
 
 	# normal movement is disabled while the dash is active
@@ -116,6 +123,12 @@ func handle_platformer_movement(delta: float) -> void:
 
 	move_and_slide()
 
+	# stop the dash immediately if the player landed
+	if is_dashing and is_on_floor():
+		is_dashing = false
+		dash_timer = 0.0
+		velocity.x = 0.0
+
 	update_platformer_animation(direction)
 
 
@@ -142,6 +155,7 @@ func handle_air_dash(delta: float) -> void:
 
 	if dash_timer <= 0.0:
 		is_dashing = false
+		velocity.x = 0.0
 
 
 func update_top_down_animation(direction: Vector2) -> void:
@@ -149,6 +163,7 @@ func update_top_down_animation(direction: Vector2) -> void:
 		update_top_down_idle_animation()
 		return
 
+	animated_sprite.speed_scale = 1.0
 	animated_sprite.play()
 
 	if abs(direction.x) > abs(direction.y):
@@ -178,17 +193,33 @@ func update_top_down_idle_animation() -> void:
 
 
 func update_platformer_animation(direction: float) -> void:
-	if not is_on_floor():
-		animated_sprite.animation = "walk_side"
+	# show the dash sprite for the entire dash duration
+	if is_dashing:
+		animated_sprite.animation = "dash"
+		animated_sprite.frame = 0
 		animated_sprite.flip_h = facing_direction.x < 0.0
-		animated_sprite.play()
 		return
 
+	# show the jump sprite while airborne
+	if not is_on_floor():
+		animated_sprite.animation = "jump"
+		animated_sprite.frame = 0
+		animated_sprite.flip_h = facing_direction.x < 0.0
+		return
+
+	# show the idle animation when standing still
 	if direction == 0.0:
 		animated_sprite.animation = "idle_side"
 		animated_sprite.flip_h = facing_direction.x < 0.0
+		animated_sprite.speed_scale = 1.0
 		animated_sprite.play()
 		return
+
+	# increase animation speed while running
+	if Input.is_action_pressed("run"):
+		animated_sprite.speed_scale = run_animation_speed
+	else:
+		animated_sprite.speed_scale = walk_animation_speed
 
 	animated_sprite.animation = "walk_side"
 	animated_sprite.flip_h = direction < 0.0
