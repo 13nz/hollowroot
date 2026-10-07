@@ -1,0 +1,20 @@
+.godot/
+
+# exports
+/export/
+/exports/
+/build/
+
+# IDEs
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# temporary files
+*.tmp
+*.temp
+*.log
