@@ -17,12 +17,16 @@ config/icon="res://icon.svg"
 
 [autoload]
 
-BetterTerrain="*uid://dmrilqey5ffao"
+PlayerProgression="*uid://cvh2y5xx537ox"
 
 [display]
 
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[dotnet]
+
+project/assembly_name="hollowroot"
 
 [input]
 

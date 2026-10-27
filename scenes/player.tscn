@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" uid="uid://cjsbdhdehgmss" path="res://assets/sprites/player/idle_player_back.png" id="1_3vyb7"]
 [ext_resource type="Texture2D" uid="uid://xgbkfy4k187g" path="res://assets/sprites/player/dash.png" id="1_smehm"]
+[ext_resource type="Script" uid="uid://do105lyiba5l0" path="res://scripts/player/player_stats.gd" id="1_ur7pv"]
 [ext_resource type="Texture2D" uid="uid://djkdig8i2top3" path="res://assets/sprites/player/idle_player_front.png" id="2_tuyoq"]
 [ext_resource type="Texture2D" uid="uid://b48oh4vgh5fqk" path="res://assets/sprites/player/idle_player_side.png" id="3_fjrip"]
 [ext_resource type="Texture2D" uid="uid://3a7aahc1hyj" path="res://assets/sprites/player/walk_player_back.png" id="4_smehm"]
@@ -240,6 +241,7 @@ height = 20.0
 
 [node name="Player" type="CharacterBody2D" unique_id=2024297827]
 collision_mask = 2
+script = ExtResource("1_ur7pv")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1775182096]
 sprite_frames = SubResource("SpriteFrames_u8vuu")

@@ -42,6 +42,7 @@ var has_air_dashed: bool = false
 
 
 func _physics_process(delta: float) -> void:
+	# selects movement type depending on area
 	match movement_mode:
 		MovementMode.TOP_DOWN:
 			handle_top_down_movement()
@@ -49,6 +50,7 @@ func _physics_process(delta: float) -> void:
 			handle_platformer_movement(delta)
 
 
+# top-down movement manager
 func handle_top_down_movement() -> void:
 	var direction: Vector2 = Input.get_vector(
 		"move_left",
@@ -73,6 +75,7 @@ func handle_top_down_movement() -> void:
 	update_top_down_animation(direction)
 
 
+# platformer movement manager
 func handle_platformer_movement(delta: float) -> void:
 	# apply gravity while the player is airborne
 	if not is_on_floor():
@@ -131,7 +134,7 @@ func handle_platformer_movement(delta: float) -> void:
 
 	update_platformer_animation(direction)
 
-
+# air dash handlers
 func start_air_dash() -> void:
 	is_dashing = true
 	has_air_dashed = true
@@ -158,6 +161,7 @@ func handle_air_dash(delta: float) -> void:
 		velocity.x = 0.0
 
 
+# top down animation handlers
 func update_top_down_animation(direction: Vector2) -> void:
 	if direction == Vector2.ZERO:
 		update_top_down_idle_animation()
@@ -192,6 +196,7 @@ func update_top_down_idle_animation() -> void:
 	animated_sprite.play()
 
 
+# platformer animation handlers
 func update_platformer_animation(direction: float) -> void:
 	# show the dash sprite for the entire dash duration
 	if is_dashing:
