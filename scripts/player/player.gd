@@ -15,7 +15,7 @@ enum MovementMode {
 @export_category("platformer movement")
 @export var platformer_speed: float = 100.0
 @export var platformer_run_speed: float = 160.0
-@export var jump_velocity: float = -350.0
+@export var jump_velocity: float = -380.0
 @export var gravity: float = 900.0
 
 @export_category("platformer dash")

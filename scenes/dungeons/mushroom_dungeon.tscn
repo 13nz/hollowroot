@@ -7,9 +7,11 @@
 [ext_resource type="Texture2D" uid="uid://d075hvjktj7hl" path="res://assets/backgrounds/shroom_bg/shroom_bg_02.png" id="5_jt2qw"]
 [ext_resource type="Script" uid="uid://bkja7qeuk0yji" path="res://scripts/dungeons/dungeon_generator.gd" id="7_uumr1"]
 [ext_resource type="TileSet" uid="uid://ds12ume8cgahc" path="res://assets/tilemaps/godot_tile_test/tileset_godot_tile.tres" id="8_uumr1"]
+[ext_resource type="Texture2D" uid="uid://b3dx53ooyee6a" path="res://icon.svg" id="9_hb3ho"]
 [ext_resource type="PackedScene" uid="uid://c43yc6j1vmimh" path="res://scenes/player/player.tscn" id="9_yw3eb"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_hquah"]
+radius = 35.17101
 
 [node name="MushroomDungeon" type="Node2D" unique_id=2005233496]
 
@@ -64,6 +66,10 @@ tile_set = ExtResource("8_uumr1")
 [node name="DungeonGenerator" type="Node2D" parent="." unique_id=1770226975 node_paths=PackedStringArray("terrain_layer", "player", "player_spawn", "dungeon_exit")]
 script = ExtResource("7_uumr1")
 random_seed = 12345
+max_branches = 3
+max_platform_width = 7
+max_horizontal_gap_tiles = 2
+max_vertical_gap_tiles = 2
 terrain_layer = NodePath("../Dungeon/GeneratedTerrain")
 player = NodePath("../Player")
 player_spawn = NodePath("../PlayerSpawn")
@@ -81,3 +87,7 @@ position = Vector2(988, 84)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="DungeonExit" unique_id=1256409269]
 shape = SubResource("CircleShape2D_hquah")
+
+[node name="Sprite2D" type="Sprite2D" parent="DungeonExit" unique_id=1075941938]
+scale = Vector2(0.4453125, 0.4609375)
+texture = ExtResource("9_hb3ho")
