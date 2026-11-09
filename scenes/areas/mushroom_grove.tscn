@@ -1,0 +1,84 @@
+[gd_scene format=3 uid="uid://cj53o2gcxqjua"]
+
+[ext_resource type="Texture2D" uid="uid://hkeysmhwk6qd" path="res://assets/areas/shroom_main_area.png" id="1_3tsae"]
+[ext_resource type="Script" uid="uid://bqjgg4dj04wjn" path="res://scripts/areas/dungeon_entrance.gd" id="2_d7b7v"]
+[ext_resource type="PackedScene" uid="uid://c43yc6j1vmimh" path="res://scenes/player/player.tscn" id="3_c4shu"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hquah"]
+size = Vector2(131.5, 464)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_i0wdb"]
+size = Vector2(572, 29)
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_bi050"]
+radius = 71.0
+height = 144.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_hquah"]
+radius = 55.0
+height = 110.0
+
+[node name="MushroomGrove" type="Node2D" unique_id=1888866222]
+
+[node name="Background" type="Sprite2D" parent="." unique_id=1517926897]
+texture = ExtResource("1_3tsae")
+
+[node name="Environment" type="Node2D" parent="." unique_id=373067280]
+
+[node name="CollisionBodies" type="Node2D" parent="Environment" unique_id=2087222562]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Environment/CollisionBodies" unique_id=73719179]
+collision_layer = 2
+collision_mask = 5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Environment/CollisionBodies/StaticBody2D" unique_id=655904340]
+position = Vector2(-220.5, 7)
+shape = SubResource("RectangleShape2D_hquah")
+
+[node name="StaticBody2D2" type="StaticBody2D" parent="Environment/CollisionBodies" unique_id=520546674]
+collision_layer = 2
+collision_mask = 5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Environment/CollisionBodies/StaticBody2D2" unique_id=1407950780]
+position = Vector2(236.75, 9)
+shape = SubResource("RectangleShape2D_hquah")
+
+[node name="StaticBody2D3" type="StaticBody2D" parent="Environment/CollisionBodies" unique_id=387975098]
+collision_layer = 2
+collision_mask = 5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Environment/CollisionBodies/StaticBody2D3" unique_id=1056802434]
+position = Vector2(10, 232.5)
+shape = SubResource("RectangleShape2D_i0wdb")
+
+[node name="StaticBody2D5" type="StaticBody2D" parent="Environment/CollisionBodies" unique_id=1730230663]
+collision_layer = 2
+collision_mask = 5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Environment/CollisionBodies/StaticBody2D5" unique_id=328827464]
+position = Vector2(13, 112)
+shape = SubResource("RectangleShape2D_i0wdb")
+
+[node name="StaticBody2D4" type="StaticBody2D" parent="Environment/CollisionBodies" unique_id=425959886]
+collision_layer = 2
+collision_mask = 5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Environment/CollisionBodies/StaticBody2D4" unique_id=1203770891]
+position = Vector2(6, 95)
+shape = SubResource("CapsuleShape2D_bi050")
+
+[node name="DungeonEntrance" type="Area2D" parent="Environment" unique_id=227537689]
+collision_layer = 32
+script = ExtResource("2_d7b7v")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Environment/DungeonEntrance" unique_id=54696467]
+position = Vector2(203, 162)
+shape = SubResource("CapsuleShape2D_hquah")
+
+[node name="EntranceMarker" type="Marker2D" parent="Environment/DungeonEntrance" unique_id=340658297]
+
+[node name="PlayerSpawn" type="Marker2D" parent="." unique_id=1281581353]
+position = Vector2(-2, 182)
+
+[node name="Player" parent="." unique_id=2024297827 instance=ExtResource("3_c4shu")]
+position = Vector2(-2, 182)

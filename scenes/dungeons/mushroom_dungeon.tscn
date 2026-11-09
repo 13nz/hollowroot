@@ -1,0 +1,83 @@
+[gd_scene format=3 uid="uid://tgb2aqbshpap"]
+
+[ext_resource type="Texture2D" uid="uid://ded7xbiei2lsn" path="res://assets/backgrounds/shroom_bg/shroom_bg_06.png" id="1_kvenu"]
+[ext_resource type="Texture2D" uid="uid://dui4bm8kj6268" path="res://assets/backgrounds/shroom_bg/shroom_bg_05.png" id="2_uumr1"]
+[ext_resource type="Texture2D" uid="uid://xuw4q8kahhor" path="res://assets/backgrounds/shroom_bg/shroom_bg_04.png" id="3_yw3eb"]
+[ext_resource type="Texture2D" uid="uid://dr0l15o2ntrt1" path="res://assets/backgrounds/shroom_bg/shroom_bg_03.png" id="4_hb3ho"]
+[ext_resource type="Texture2D" uid="uid://d075hvjktj7hl" path="res://assets/backgrounds/shroom_bg/shroom_bg_02.png" id="5_jt2qw"]
+[ext_resource type="Script" uid="uid://bkja7qeuk0yji" path="res://scripts/dungeons/dungeon_generator.gd" id="7_uumr1"]
+[ext_resource type="TileSet" uid="uid://ds12ume8cgahc" path="res://assets/tilemaps/godot_tile_test/tileset_godot_tile.tres" id="8_uumr1"]
+[ext_resource type="PackedScene" uid="uid://c43yc6j1vmimh" path="res://scenes/player/player.tscn" id="9_yw3eb"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_hquah"]
+
+[node name="MushroomDungeon" type="Node2D" unique_id=2005233496]
+
+[node name="Background" type="Sprite2D" parent="." unique_id=163621197]
+z_index = -100
+texture = ExtResource("1_kvenu")
+centered = false
+
+[node name="Parallax" type="Node2D" parent="." unique_id=1069537299]
+
+[node name="Layer05" type="Parallax2D" parent="Parallax" unique_id=1877091153]
+z_index = -60
+scroll_scale = Vector2(0.85, 0.85)
+
+[node name="Sprite2D" type="Sprite2D" parent="Parallax/Layer05" unique_id=64315444]
+texture = ExtResource("2_uumr1")
+centered = false
+
+[node name="Layer04" type="Parallax2D" parent="Parallax" unique_id=1639291684]
+z_index = -50
+scroll_scale = Vector2(0.9, 0.9)
+
+[node name="Sprite2D" type="Sprite2D" parent="Parallax/Layer04" unique_id=1485703857]
+texture = ExtResource("3_yw3eb")
+centered = false
+
+[node name="Layer03" type="Parallax2D" parent="Parallax" unique_id=506927154]
+z_index = -40
+scroll_scale = Vector2(0.95, 0.95)
+
+[node name="Sprite2D" type="Sprite2D" parent="Parallax/Layer03" unique_id=346719866]
+texture = ExtResource("4_hb3ho")
+centered = false
+
+[node name="Layer02" type="Parallax2D" parent="Parallax" unique_id=1113519633]
+z_index = -30
+
+[node name="Sprite2D" type="Sprite2D" parent="Parallax/Layer02" unique_id=1418914164]
+texture = ExtResource("5_jt2qw")
+centered = false
+
+[node name="Dungeon" type="Node2D" parent="." unique_id=1817796935]
+
+[node name="GeneratedTerrain" type="TileMapLayer" parent="Dungeon" unique_id=1612845008]
+position = Vector2(128, 128)
+tile_set = ExtResource("8_uumr1")
+
+[node name="GeneratedObjects" type="Node2D" parent="Dungeon" unique_id=136520896]
+
+[node name="GeneratedEnemies" type="Node2D" parent="Dungeon" unique_id=1658210564]
+
+[node name="DungeonGenerator" type="Node2D" parent="." unique_id=1770226975 node_paths=PackedStringArray("terrain_layer", "player", "player_spawn", "dungeon_exit")]
+script = ExtResource("7_uumr1")
+random_seed = 12345
+terrain_layer = NodePath("../Dungeon/GeneratedTerrain")
+player = NodePath("../Player")
+player_spawn = NodePath("../PlayerSpawn")
+dungeon_exit = NodePath("../DungeonExit")
+
+[node name="Player" parent="." unique_id=2024297827 instance=ExtResource("9_yw3eb")]
+position = Vector2(58, 1327)
+movement_mode = 1
+
+[node name="PlayerSpawn" type="Marker2D" parent="." unique_id=747173560]
+position = Vector2(240, 1225)
+
+[node name="DungeonExit" type="Area2D" parent="." unique_id=1538830057]
+position = Vector2(988, 84)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DungeonExit" unique_id=1256409269]
+shape = SubResource("CircleShape2D_hquah")
