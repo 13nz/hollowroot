@@ -98,6 +98,7 @@ func _ready() -> void:
 
 
 func generate_dungeon() -> void:
+	# abort if not validated
 	if not validate_configuration():
 		return
 
@@ -756,7 +757,7 @@ func is_jump_clear(
 
 	return false
 
-# checks if player is blocked
+# checks if player is being blocked
 func is_body_blocked(position: Vector2) -> bool:
 	var left: float = position.x - player_half_width
 	var right: float = position.x + player_half_width
