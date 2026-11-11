@@ -70,6 +70,7 @@ shape = SubResource("CapsuleShape2D_bi050")
 [node name="DungeonEntrance" type="Area2D" parent="Environment" unique_id=227537689]
 collision_layer = 32
 script = ExtResource("2_d7b7v")
+dungeon_scene = "uid://tgb2aqbshpap"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Environment/DungeonEntrance" unique_id=54696467]
 position = Vector2(203, 162)

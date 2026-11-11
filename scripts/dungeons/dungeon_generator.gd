@@ -1,4 +1,3 @@
-
 extends Node2D
 class_name DungeonGenerator
 
@@ -73,7 +72,7 @@ var main_path: Array[Dictionary] = []
 # stores optional platform paths
 var optional_branches: Array[Array] = []
 
-# stores positions where rewards can later be placed
+# stores positions where loot can be placed
 var loot_positions: Array[Vector2i] = []
 
 # stores the rows occupied by the main route
@@ -104,6 +103,7 @@ func generate_dungeon() -> void:
 
 	var generation_succeeded: bool = false
 
+	# clear any existing tiles/paths
 	for attempt in range(40):
 		main_path.clear()
 		optional_branches.clear()
@@ -144,7 +144,7 @@ func generate_dungeon() -> void:
 	print("loot locations: ", loot_positions.size())
 	print("generation seed: ", rng.seed)
 
-
+# validation & error handling
 func validate_configuration() -> bool:
 	if terrain_layer == null or player == null:
 		push_error("terrain layer or player reference is missing")
@@ -186,7 +186,6 @@ func validate_configuration() -> bool:
 
 
 # grid initialization
-
 func initialize_grid() -> void:
 	dungeon_grid.clear()
 
@@ -208,8 +207,7 @@ func generate_boundaries() -> void:
 				dungeon_grid[y][x] = 1
 
 
-# main route generation
-
+# main accessible route generation
 func generate_main_path() -> bool:
 	var spawn_y: int = vertical_border + playable_height - 2
 	var exit_y: int = vertical_border + 4
@@ -221,6 +219,7 @@ func generate_main_path() -> bool:
 	}
 
 	main_path.append(current_platform)
+	
 	place_platform(
 		int(current_platform["x"]),
 		int(current_platform["y"]),
@@ -261,13 +260,15 @@ func generate_main_path() -> bool:
 
 		place_platform(next_x, next_y, next_width)
 
-		# reject a platform if it blocks the jump that led to it
+		# reject a platform if it blocks the jump
+		# ensures player can access higher platform
 		if main_path.size() >= 2:
 			var previous_source: Dictionary = main_path[
 				main_path.size() - 2
 			]
 			var previous_target: Dictionary = current_platform
 
+			# if jump not clear remove patform
 			if not is_jump_clear(
 				previous_source,
 				int(previous_target["x"]),
@@ -289,7 +290,7 @@ func generate_main_path() -> bool:
 
 	return validate_main_path()
 
-
+# looks thru candidates and accepts/rejects specific platforms
 func find_reachable_platform_x(
 	previous_platform: Dictionary,
 	next_width: int,
@@ -355,14 +356,14 @@ func get_horizontal_jump_reach(vertical_rise: float) -> float:
 		- 2.0 * gravity_value * vertical_rise
 	)
 
-	# calculate the time available while ascending above the target
+	# calculate the time available while jumpin above the target
 	var ascending_time: float = (
 		jump_speed - sqrt(discriminant)
 	) / gravity_value
 
 	return run_speed * ascending_time
 
-
+# calculates gap between platforms
 func get_platform_gap(
 	first_x: int,
 	first_width: int,
@@ -398,7 +399,6 @@ func remove_platform(start_x: int, y: int, platform_width: int) -> void:
 
 
 # main route validation
-
 func validate_main_path() -> bool:
 	if main_path.size() < 2:
 		return false
@@ -407,6 +407,7 @@ func validate_main_path() -> bool:
 		var source_platform: Dictionary = main_path[index]
 		var target_platform: Dictionary = main_path[index + 1]
 
+		# checks if jump can be performed
 		if not is_jump_clear(
 			source_platform,
 			int(target_platform["x"]),
@@ -421,8 +422,6 @@ func validate_main_path() -> bool:
 
 
 # rock formations
-
-
 func generate_formations() -> void:
 	var generated_count: int = 0
 	var attempts: int = 0
@@ -499,8 +498,7 @@ func is_near_main_platform(x: int, y: int) -> bool:
 	return false
 
 
-# optional branches
-
+# extra branches outside of main route
 func generate_branches() -> void:
 	if main_path.size() < 3:
 		return
@@ -643,7 +641,8 @@ func find_branch_platform_x(
 
 
 # jump simulation
-
+# allows calculation of viable platfrom heights
+# avoids player getting stuck when generated levels are not accessible
 func is_jump_clear(
 	source_platform: Dictionary,
 	target_x: int,
@@ -757,7 +756,7 @@ func is_jump_clear(
 
 	return false
 
-
+# checks if player is blocked
 func is_body_blocked(position: Vector2) -> bool:
 	var left: float = position.x - player_half_width
 	var right: float = position.x + player_half_width
@@ -805,7 +804,6 @@ func is_body_inside_playable_area(position: Vector2) -> bool:
 
 
 # rendering and scene placement
-
 func is_inside_playable_area(x: int, y: int) -> bool:
 	return (
 		x >= horizontal_border
@@ -823,8 +821,9 @@ func is_inside_grid(x: int, y: int) -> bool:
 		and y < total_height
 	)
 
-
+# main rendering function
 func render_dungeon() -> void:
+	# clear any existing terrrain
 	terrain_layer.clear()
 
 	var terrain_cells: Array[Vector2i] = []
@@ -841,7 +840,7 @@ func render_dungeon() -> void:
 		true
 	)
 
-
+# ensures spawn & exit areas are accessible
 func update_spawn_and_exit() -> void:
 	if main_path.is_empty():
 		return
