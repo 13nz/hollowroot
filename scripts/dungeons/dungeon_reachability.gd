@@ -1,5 +1,7 @@
+
 extends RefCounted
 class_name DungeonReachability
+
 
 # identifies platform surfaces and reports which can be reached from the spawn
 func analyze(
@@ -9,7 +11,7 @@ func analyze(
 	vertical_start: int,
 	vertical_end: int,
 	spawn_platform: Dictionary,
-	jump_test: Callable
+	traversal_test: Callable
 ) -> Dictionary:
 	var platforms: Array[Dictionary] = find_platform_surfaces(
 		grid,
@@ -18,6 +20,7 @@ func analyze(
 		vertical_start,
 		vertical_end
 	)
+
 	var reachable: Array[Dictionary] = []
 	var unreachable: Array[Dictionary] = []
 
@@ -29,16 +32,19 @@ func analyze(
 		}
 
 	var start_index: int = find_spawn_platform(platforms, spawn_platform)
+
 	if start_index == -1:
 		push_warning("could not identify the spawn platform")
+
 		return {
 			"platforms": platforms,
 			"reachable": reachable,
 			"unreachable": platforms
 		}
 
-	# breadth-first search tracks every platform reachable from the spawn
+	# breadth-first search follows only two-way traversable connections
 	var visited: Array[bool] = []
+
 	for index in range(platforms.size()):
 		visited.append(false)
 
@@ -50,6 +56,7 @@ func analyze(
 		var current_index: int = queue[queue_index]
 		var current_platform: Dictionary = platforms[current_index]
 		queue_index += 1
+
 		reachable.append(current_platform)
 
 		for target_index in range(platforms.size()):
@@ -57,7 +64,8 @@ func analyze(
 				continue
 
 			var target_platform: Dictionary = platforms[target_index]
-			if jump_test.call(
+
+			if traversal_test.call(
 				current_platform,
 				int(target_platform["x"]),
 				int(target_platform["width"]),
@@ -101,9 +109,11 @@ func find_platform_surfaces(
 				continue
 
 			var start_x: int = x
+
 			while x < horizontal_end:
 				if grid[y][x] != 1 or grid[y - 1][x] != 0:
 					break
+
 				x += 1
 
 			platforms.append({
@@ -124,6 +134,7 @@ func find_spawn_platform(
 		float(spawn_platform["x"])
 		+ float(spawn_platform["width"]) / 2.0
 	)
+
 	var spawn_y: int = int(spawn_platform["y"])
 
 	for index in range(platforms.size()):

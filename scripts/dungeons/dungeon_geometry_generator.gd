@@ -1,3 +1,4 @@
+
 extends RefCounted
 class_name DungeonGeometryGenerator
 
@@ -49,45 +50,60 @@ func generate_formations() -> void:
 		var playable_height: int = int(settings["playable_height"])
 
 		if formation_type == 0:
-			# grow an irregular formation inward from the left wall
+			# grow a thicker formation inward from the left wall
 			var start_y: int = rng.randi_range(
 				vertical_border + 2,
 				vertical_border + playable_height - height - 2
 			)
 
+			var profile: Array[int] = generate_body_profile(
+				height,
+				3,
+				depth
+			)
+
 			for row in range(height):
-				var row_depth: int = rng.randi_range(maxi(1, depth - 2), depth)
-				for column in range(row_depth):
+				for column in range(profile[row]):
 					cells.append(Vector2i(
 						horizontal_border + column,
 						start_y + row
 					))
 
 		elif formation_type == 1:
-			# grow an irregular formation inward from the right wall
+			# grow a thicker formation inward from the right wall
 			var start_y: int = rng.randi_range(
 				vertical_border + 2,
 				vertical_border + playable_height - height - 2
 			)
 
+			var profile: Array[int] = generate_body_profile(
+				height,
+				3,
+				depth
+			)
+
 			for row in range(height):
-				var row_depth: int = rng.randi_range(maxi(1, depth - 2), depth)
-				for column in range(row_depth):
+				for column in range(profile[row]):
 					cells.append(Vector2i(
 						horizontal_border + playable_width - 1 - column,
 						start_y + row
 					))
 
 		else:
-			# create uneven stalactites hanging from the ceiling
+			# create thicker stalactites with gradual height changes
 			var start_x: int = rng.randi_range(
 				horizontal_border + 1,
 				horizontal_border + playable_width - depth - 1
 			)
 
+			var profile: Array[int] = generate_body_profile(
+				depth,
+				3,
+				height
+			)
+
 			for column in range(depth):
-				var column_height: int = rng.randi_range(1, height)
-				for row in range(column_height):
+				for row in range(profile[column]):
 					cells.append(Vector2i(
 						start_x + column,
 						vertical_border + row
@@ -97,6 +113,53 @@ func generate_formations() -> void:
 			generated_count += 1
 
 	print("rock formations generated: ", generated_count)
+
+
+# creates a thicker formation with gradual stepped transitions at both ends
+func generate_body_profile(
+	profile_length: int,
+	minimum_size: int,
+	maximum_size: int
+) -> Array[int]:
+	var profile: Array[int] = []
+
+	if profile_length <= 0:
+		return profile
+
+	var current_size: int = minimum_size
+	var effective_maximum: int = maxi(minimum_size, maximum_size)
+
+	for index in range(profile_length):
+		var distance_from_edge: int = mini(
+			index,
+			profile_length - 1 - index
+		)
+
+		var allowed_size: int = mini(
+			effective_maximum,
+			minimum_size + distance_from_edge
+		)
+
+		if index == 0 or index == profile_length - 1:
+			current_size = minimum_size
+		else:
+			var roll: float = rng.randf()
+			var change: int = 0
+
+			if roll < 0.55:
+				change = 1
+			elif roll < 0.75:
+				change = -1
+
+			current_size = clampi(
+				current_size + change,
+				minimum_size,
+				allowed_size
+			)
+
+		profile.append(current_size)
+
+	return profile
 
 
 func generate_floating_platforms_pass() -> void:
@@ -124,17 +187,62 @@ func generate_floating_platforms_pass() -> void:
 		)
 		var start_y: int = rng.randi_range(
 			vertical_border + 2,
-			vertical_border + playable_height - 2
+			vertical_border + playable_height - 3
 		)
 
 		var cells: Array[Vector2i] = []
+
+		# keep the top row continuous so the platform has a reliable landing surface
 		for x in range(platform_width):
 			cells.append(Vector2i(start_x + x, start_y))
 
-		if try_add_terrain_cells(cells):
-			generated_count += 1
+		# create an irregular second row underneath the landing surface
+		var left_inset: int = rng.randi_range(0, 1)
+		var right_inset: int = rng.randi_range(0, 1)
+
+		if left_inset + right_inset >= platform_width:
+			right_inset = 0
+
+		for x in range(left_inset, platform_width - right_inset):
+			cells.append(Vector2i(start_x + x, start_y + 1))
+
+		# occasionally add a small lower protrusion to break up the silhouette
+		if platform_width >= 4 and rng.randf() < 0.25:
+			var protrusion_x: int = rng.randi_range(
+				start_x + 1,
+				start_x + platform_width - 2
+			)
+			cells.append(Vector2i(protrusion_x, start_y + 2))
+
+		if can_place_floating_platform(cells):
+			if try_add_terrain_cells(cells):
+				generated_count += 1
 
 	print("floating platforms generated: ", generated_count)
+
+
+# prevents floating platforms from overlapping existing terrain or boundaries
+func can_place_floating_platform(cells: Array[Vector2i]) -> bool:
+	var horizontal_border: int = int(settings["horizontal_border"])
+	var vertical_border: int = int(settings["vertical_border"])
+	var playable_width: int = int(settings["playable_width"])
+	var playable_height: int = int(settings["playable_height"])
+
+	for cell in cells:
+		var inside_playable_area: bool = (
+			cell.x >= horizontal_border
+			and cell.x < horizontal_border + playable_width
+			and cell.y >= vertical_border
+			and cell.y < vertical_border + playable_height
+		)
+
+		if not inside_playable_area:
+			return false
+
+		if grid[cell.y][cell.x] == 1:
+			return false
+
+	return true
 
 
 # applies geometry only when the guaranteed route remains traversable

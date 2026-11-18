@@ -92,7 +92,7 @@ func handle_platformer_movement(delta: float) -> void:
 
 	var direction: float = Input.get_axis(
 		"move_left",
-		"move_right"
+        "move_right"
 	)
 
 	# normal movement is disabled while the dash is active
@@ -134,6 +134,7 @@ func handle_platformer_movement(delta: float) -> void:
 
 	update_platformer_animation(direction)
 
+
 # air dash handlers
 func start_air_dash() -> void:
 	is_dashing = true
@@ -161,7 +162,7 @@ func handle_air_dash(delta: float) -> void:
 		velocity.x = 0.0
 
 
-# top down animation handlers
+# top-down animation handlers
 func update_top_down_animation(direction: Vector2) -> void:
 	if direction == Vector2.ZERO:
 		update_top_down_idle_animation()
