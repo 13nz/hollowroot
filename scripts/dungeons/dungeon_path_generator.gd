@@ -44,6 +44,13 @@ func generate_main_path() -> Array[Dictionary]:
 	main_path.append(current_platform)
 	place_platform(int(current_platform["x"]), spawn_y, int(current_platform["width"]))
 
+	# controls the preferred horizontal direction of the main route
+	var preferred_horizontal_direction: int = (
+		1 if rng.randf() < 0.5 else -1
+	)
+	var platforms_in_direction: int = 0
+	var direction_change_interval: int = rng.randi_range(2, 3)
+	
 	while int(current_platform["y"]) > exit_y:
 		var current_y: int = int(current_platform["y"])
 		var next_y: int = maxi(exit_y, current_y - max_vertical_gap)
@@ -55,12 +62,14 @@ func generate_main_path() -> Array[Dictionary]:
 		var next_x: int = find_reachable_platform_x(
 			current_platform,
 			next_width,
-			next_y
+			next_y,
+			preferred_horizontal_direction
 		)
 
 		if next_x == -1:
 			clear_platforms(main_path)
 			return []
+			
 
 		var next_platform: Dictionary = {
 			"x": next_x,
@@ -87,6 +96,14 @@ func generate_main_path() -> Array[Dictionary]:
 
 		main_path.append(next_platform)
 		current_platform = next_platform
+		
+		# periodically encourage the route to change horizontal direction
+		platforms_in_direction += 1
+
+		if platforms_in_direction >= direction_change_interval:
+			preferred_horizontal_direction *= -1
+			platforms_in_direction = 0
+			direction_change_interval = rng.randi_range(2, 3)
 
 	for platform in main_path:
 		var route_y: int = int(platform["y"])
@@ -96,10 +113,13 @@ func generate_main_path() -> Array[Dictionary]:
 	return main_path
 
 
+
+
 func find_reachable_platform_x(
 	previous_platform: Dictionary,
 	next_width: int,
-	next_y: int
+	next_y: int,
+	previous_direction: int = 0
 ) -> int:
 	var previous_x: int = int(previous_platform["x"])
 	var previous_width: int = int(previous_platform["width"])
@@ -109,11 +129,13 @@ func find_reachable_platform_x(
 	var maximum_x: int = (
 		minimum_x + int(settings["playable_width"]) - next_width
 	)
+
 	var maximum_gap: float = (
 		float(int(settings["max_horizontal_gap_tiles"]))
 		* float(settings["tile_size"])
 	)
 
+	# collect every candidate that passes the existing movement checks
 	for candidate_x in range(minimum_x, maximum_x + 1):
 		var gap: float = get_platform_gap(
 			previous_x,
@@ -142,33 +164,59 @@ func find_reachable_platform_x(
 
 		candidates.append(candidate_x)
 
-	
 	if candidates.is_empty():
 		return -1
 
-	# prefer positions that create larger horizontal changes
+	# score valid candidates without rejecting them based on direction
 	var best_candidates: Array[int] = []
-	var best_score: int = -1
+	var best_score: float = -INF
+
+	var previous_center: float = (
+		float(previous_x) + float(previous_width) / 2.0
+	)
 
 	for candidate_x in candidates:
-		var left_difference: int = absi(candidate_x - previous_x)
-		var right_difference: int = absi(
-			candidate_x + next_width
-			- (previous_x + previous_width)
+		var next_center: float = (
+			float(candidate_x) + float(next_width) / 2.0
 		)
 
-		var score: int = left_difference + right_difference
+		var horizontal_delta: float = next_center - previous_center
+		var movement_distance: float = absf(horizontal_delta)
+
+		var candidate_direction: int = 0
+
+		if horizontal_delta > 0.0:
+			candidate_direction = 1
+		elif horizontal_delta < 0.0:
+			candidate_direction = -1
+
+		var score: float = 0.0
+
+		# prefer movement in the current desired direction
+		if candidate_direction == previous_direction:
+			score += 8.0
+		elif candidate_direction == -previous_direction:
+			score -= 3.0
+
+		# favor noticeable but not extreme horizontal movement
+		score += mini(movement_distance, 5.0) * 1.2
+
+		# slightly discourage jumps that barely change horizontal position
+		if movement_distance < 2.0:
+			score -= 2.0
+
+		# introduce variation between candidates with similar scores
+		score += rng.randf_range(0.0, 2.0)
 
 		if score > best_score:
 			best_score = score
 			best_candidates.clear()
 			best_candidates.append(candidate_x)
-		elif score == best_score:
+		elif score >= best_score - 1.0:
 			best_candidates.append(candidate_x)
 
 	best_candidates.shuffle()
 	return best_candidates[0]
-
 
 
 func generate_branches(
