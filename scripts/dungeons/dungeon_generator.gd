@@ -5,6 +5,7 @@ const PathGeneratorScript = preload("res://scripts/dungeons/dungeon_path_generat
 const GeometryGeneratorScript = preload("res://scripts/dungeons/dungeon_geometry_generator.gd")
 const MovementValidatorScript = preload("res://scripts/dungeons/dungeon_movement_validator.gd")
 const ReachabilityAnalyzerScript = preload("res://scripts/dungeons/dungeon_reachability.gd")
+const CellularAutomataScript = preload("res://scripts/dungeons/dungeon_cellular_automata.gd")
 
 enum DungeonType {
 	VERTICAL,
@@ -37,6 +38,7 @@ const TERRAIN_ID: int = 0
 @export_group("platform dimensions")
 @export_range(2, 10, 1) var min_platform_width: int = 3
 @export_range(2, 15, 1) var max_platform_width: int = 6
+@export_range(1, 4, 1) var main_platform_depth: int = 2
 
 @export_group("movement constraints")
 @export_range(1, 10, 1) var max_horizontal_gap_tiles: int = 2
@@ -54,6 +56,16 @@ const TERRAIN_ID: int = 0
 @export_range(1, 8, 1) var formation_depth: int = 6
 @export_range(1, 10, 1) var formation_height: int = 7
 @export_range(1, 8, 1) var formation_route_clearance: int = 4
+
+@export_group("cellular automata")
+@export var use_cellular_automata: bool = true
+@export_range(0.1, 0.8, 0.05) var cellular_fill_probability: float = 0.48
+@export_range(1, 10, 1) var cellular_smoothing_iterations: int = 5
+@export_range(1, 8, 1) var cellular_birth_limit: int = 5
+@export_range(1, 8, 1) var cellular_survival_limit: int = 4
+@export_range(1, 8, 1) var cellular_route_clearance: int = 3
+@export var cellular_boundary_rock: bool = true
+
 
 @export_group("floating platforms")
 @export var generate_floating_platforms: bool = true
@@ -155,7 +167,8 @@ func get_generation_settings() -> Dictionary:
 		"formation_height": formation_height,
 		"floating_platform_count": floating_platform_count,
 		"floating_platform_min_width": floating_platform_min_width,
-		"floating_platform_max_width": floating_platform_max_width
+		"floating_platform_max_width": floating_platform_max_width,
+		"main_platform_depth": main_platform_depth,
 	}
 
 
@@ -189,7 +202,49 @@ func generate_dungeon() -> void:
 		)
 
 		if generate_rock_formations:
-			geometry_generator.generate_formations()
+			if use_cellular_automata:
+				var cellular_generator: DungeonCellularAutomata = CellularAutomataScript.new()
+
+				var generated_cells: Array[Vector2i] = (
+					cellular_generator.generate_rock_cells(
+						playable_width,
+						playable_height,
+						horizontal_border,
+						vertical_border,
+						main_path,
+						rng,
+						cellular_fill_probability,
+						cellular_smoothing_iterations,
+						cellular_birth_limit,
+						cellular_survival_limit,
+						cellular_route_clearance,
+						cellular_boundary_rock
+					)
+				)
+
+				var accepted_cells: int = 0
+				var added_cells: Array[Vector2i] = []
+
+				# add the complete cave layout before validating the main route
+				for cell in generated_cells:
+					if dungeon_grid[cell.y][cell.x] == 1:
+						continue
+
+					dungeon_grid[cell.y][cell.x] = 1
+					added_cells.append(cell)
+
+				if validate_main_path():
+					accepted_cells = added_cells.size()
+				else:
+					# restore the original grid if the cave blocks the guaranteed route
+					for cell in added_cells:
+						dungeon_grid[cell.y][cell.x] = 0
+
+					print("cellular automata layout rejected: main route blocked")
+
+				print("cellular automata rock cells added: ", accepted_cells)
+			else:
+				geometry_generator.generate_formations()
 
 		if generate_floating_platforms:
 			geometry_generator.generate_floating_platforms_pass()
@@ -220,11 +275,21 @@ func generate_dungeon() -> void:
 			Callable(movement_validator, "is_jump_clear")
 		)
 
+		
 		print("detected platforms: ", reachability_report["platforms"].size())
 		print("reachable platforms: ", reachability_report["reachable"].size())
 		print("unreachable platforms: ", reachability_report["unreachable"].size())
 
+		# reject the layout if the exit cannot be reached from the spawn
+		if not is_platform_reachable(
+			main_path.back(),
+			reachability_report["reachable"]
+		):
+			print("attempt ", attempt + 1, ": exit platform is unreachable")
+			continue
+
 		generation_succeeded = true
+
 		print("accepted dungeon layout on attempt ", attempt + 1)
 		break
 
@@ -398,3 +463,33 @@ func update_spawn_and_exit() -> void:
 
 	player.global_position = player_spawn.global_position
 	player.velocity = Vector2.ZERO
+
+
+# checks whether a route platform exists in the reachable platform set
+func is_platform_reachable(
+	target_platform: Dictionary,
+	reachable_platforms: Array[Dictionary]
+) -> bool:
+	var target_x: int = int(target_platform["x"])
+	var target_y: int = int(target_platform["y"])
+	var target_width: int = int(target_platform["width"])
+
+	var target_center: float = (
+		float(target_x) + float(target_width) / 2.0
+	)
+
+	for platform in reachable_platforms:
+		var platform_x: int = int(platform["x"])
+		var platform_y: int = int(platform["y"])
+		var platform_width: int = int(platform["width"])
+
+		if platform_y != target_y:
+			continue
+
+		if (
+			target_center >= platform_x
+			and target_center < platform_x + platform_width
+		):
+			return true
+
+	return false

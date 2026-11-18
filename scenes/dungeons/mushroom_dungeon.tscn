@@ -68,6 +68,7 @@ script = ExtResource("7_uumr1")
 random_seed = 12345
 max_branches = 3
 max_platform_width = 7
+cellular_fill_probability = 0.44999999999999996
 terrain_layer = NodePath("../Dungeon/GeneratedTerrain")
 player = NodePath("../Player")
 player_spawn = NodePath("../PlayerSpawn")

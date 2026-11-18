@@ -9,6 +9,9 @@ var rng: RandomNumberGenerator
 var main_path: Array[Dictionary] = []
 var route_validator: Callable
 
+var formation_cells: Array[Vector2i] = []
+var last_added_cells: Array[Vector2i] = []
+
 
 func configure(
 	dungeon_grid: Array[Array],
@@ -25,6 +28,7 @@ func configure(
 
 
 func generate_formations() -> void:
+	formation_cells.clear()
 	var generated_count: int = 0
 	var attempts: int = 0
 	var formation_count: int = int(settings["formation_count"])
@@ -111,6 +115,7 @@ func generate_formations() -> void:
 
 		if try_add_terrain_cells(cells):
 			generated_count += 1
+			formation_cells.append_array(last_added_cells)
 
 	print("rock formations generated: ", generated_count)
 
@@ -160,6 +165,100 @@ func generate_body_profile(
 		profile.append(current_size)
 
 	return profile
+
+
+# connects diagonal formation cells to avoid narrow corner connections
+func cleanup_formation_corners() -> void:
+	var added_count: int = 0
+	var horizontal_border: int = int(settings["horizontal_border"])
+	var vertical_border: int = int(settings["vertical_border"])
+	var playable_width: int = int(settings["playable_width"])
+	var playable_height: int = int(settings["playable_height"])
+
+	var diagonal_directions: Array[Vector2i] = [
+		Vector2i(1, 1),
+		Vector2i(-1, 1),
+		Vector2i(1, -1),
+		Vector2i(-1, -1)
+	]
+
+	for cell in formation_cells:
+		for direction in diagonal_directions:
+			var diagonal_cell: Vector2i = cell + direction
+
+			if not formation_cells.has(diagonal_cell):
+				continue
+
+			var horizontal_candidate: Vector2i = Vector2i(
+				diagonal_cell.x,
+				cell.y
+			)
+			var vertical_candidate: Vector2i = Vector2i(
+				cell.x,
+				diagonal_cell.y
+			)
+
+			var candidates: Array[Vector2i] = [
+				horizontal_candidate,
+				vertical_candidate
+			]
+
+			var best_candidate: Vector2i = Vector2i(-1, -1)
+			var best_score: int = -1
+
+			for candidate in candidates:
+				var inside_playable_area: bool = (
+					candidate.x >= horizontal_border
+					and candidate.x < horizontal_border + playable_width
+					and candidate.y >= vertical_border
+					and candidate.y < vertical_border + playable_height
+				)
+
+				if not inside_playable_area:
+					continue
+
+				if grid[candidate.y][candidate.x] == 1:
+					continue
+
+				# keep corner cleanup away from the guaranteed route
+				if is_near_main_platform(candidate.x, candidate.y):
+					continue
+
+				var score: int = count_adjacent_formation_cells(candidate)
+
+				if score > best_score:
+					best_score = score
+					best_candidate = candidate
+
+			if best_score < 0:
+				continue
+
+			if try_add_terrain_cells([best_candidate]):
+				formation_cells.append(best_candidate)
+				added_count += 1
+
+	print("formation corner tiles added: ", added_count)
+
+
+# counts how many neighboring cells belong to rock formations
+func count_adjacent_formation_cells(cell: Vector2i) -> int:
+	var directions: Array[Vector2i] = [
+		Vector2i.LEFT,
+		Vector2i.RIGHT,
+		Vector2i.UP,
+		Vector2i.DOWN
+	]
+
+	var count: int = 0
+
+	for direction in directions:
+		var neighbor: Vector2i = cell + direction
+
+		if formation_cells.has(neighbor):
+			count += 1
+
+	return count
+
 
 
 func generate_floating_platforms_pass() -> void:
@@ -246,8 +345,12 @@ func can_place_floating_platform(cells: Array[Vector2i]) -> bool:
 
 
 # applies geometry only when the guaranteed route remains traversable
+
+# applies geometry only when the guaranteed route remains traversable
 func try_add_terrain_cells(cells: Array[Vector2i]) -> bool:
 	var added_cells: Array[Vector2i] = []
+	last_added_cells.clear()
+
 	var horizontal_border: int = int(settings["horizontal_border"])
 	var vertical_border: int = int(settings["vertical_border"])
 	var playable_width: int = int(settings["playable_width"])
@@ -273,6 +376,7 @@ func try_add_terrain_cells(cells: Array[Vector2i]) -> bool:
 		return false
 
 	if route_validator.call():
+		last_added_cells = added_cells.duplicate()
 		return true
 
 	# roll back every cell added by this rejected formation
@@ -280,6 +384,7 @@ func try_add_terrain_cells(cells: Array[Vector2i]) -> bool:
 		grid[cell.y][cell.x] = 0
 
 	return false
+
 
 
 func is_near_main_platform(x: int, y: int) -> bool:

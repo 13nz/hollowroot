@@ -142,11 +142,33 @@ func find_reachable_platform_x(
 
 		candidates.append(candidate_x)
 
+	
 	if candidates.is_empty():
 		return -1
 
-	candidates.shuffle()
-	return candidates[0]
+	# prefer positions that create larger horizontal changes
+	var best_candidates: Array[int] = []
+	var best_score: int = -1
+
+	for candidate_x in candidates:
+		var left_difference: int = absi(candidate_x - previous_x)
+		var right_difference: int = absi(
+			candidate_x + next_width
+			- (previous_x + previous_width)
+		)
+
+		var score: int = left_difference + right_difference
+
+		if score > best_score:
+			best_score = score
+			best_candidates.clear()
+			best_candidates.append(candidate_x)
+		elif score == best_score:
+			best_candidates.append(candidate_x)
+
+	best_candidates.shuffle()
+	return best_candidates[0]
+
 
 
 func generate_branches(
@@ -327,7 +349,8 @@ func get_platform_gap(
 	return 0.0
 
 
-# adjacent platforms may overlap but cannot share the same left or right edge
+
+# prevents consecutive platforms from forming repetitive vertical columns
 func has_valid_platform_alignment(
 	previous_platform: Dictionary,
 	next_x: int,
@@ -337,7 +360,16 @@ func has_valid_platform_alignment(
 	var previous_end: int = previous_x + int(previous_platform["width"])
 	var next_end: int = next_x + next_width
 
-	return next_x != previous_x and next_end != previous_end
+	var minimum_edge_difference: int = 3
+
+	var left_edge_difference: int = absi(next_x - previous_x)
+	var right_edge_difference: int = absi(next_end - previous_end)
+
+	return (
+		left_edge_difference >= minimum_edge_difference
+		and right_edge_difference >= minimum_edge_difference
+	)
+
 
 
 func place_platform(start_x: int, y: int, platform_width: int) -> void:
@@ -345,21 +377,45 @@ func place_platform(start_x: int, y: int, platform_width: int) -> void:
 	var vertical_border: int = int(settings["vertical_border"])
 	var playable_width: int = int(settings["playable_width"])
 	var playable_height: int = int(settings["playable_height"])
+	var platform_depth: int = int(settings.get("main_platform_depth", 2))
 
-	for x in range(start_x, start_x + platform_width):
-		if (
-			x >= horizontal_border
-			and x < horizontal_border + playable_width
-			and y >= vertical_border
-			and y < vertical_border + playable_height
-		):
-			grid[y][x] = 1
+	for depth in range(platform_depth):
+		#var inset: int = mini(depth * 2, maxi(0, (platform_width - 3) / 2))
+		var max_inset: int = maxi(0, floori(float(platform_width - 3) / 2.0))
+		var inset: int = mini(depth * 2, max_inset)
+		var row_start: int = start_x + inset
+		var row_width: int = platform_width - inset * 2
+		var platform_y: int = y + depth
+
+		for x in range(row_start, row_start + row_width):
+			if (
+				x >= horizontal_border
+				and x < horizontal_border + playable_width
+				and platform_y >= vertical_border
+				and platform_y < vertical_border + playable_height
+			):
+				grid[platform_y][x] = 1
 
 
 func remove_platform(start_x: int, y: int, platform_width: int) -> void:
-	for x in range(start_x, start_x + platform_width):
-		if y >= 0 and y < grid.size() and x >= 0 and x < grid[y].size():
-			grid[y][x] = 0
+	var platform_depth: int = int(settings.get("main_platform_depth", 2))
+
+	for depth in range(platform_depth):
+		#var inset: int = mini(depth * 2, maxi(0, (platform_width - 3) / 2))
+		var max_inset: int = maxi(0, floori(float(platform_width - 3) / 2.0))
+		var inset: int = mini(depth * 2, max_inset)
+		var row_start: int = start_x + inset
+		var row_width: int = platform_width - inset * 2
+		var platform_y: int = y + depth
+
+		for x in range(row_start, row_start + row_width):
+			if (
+				platform_y >= 0
+				and platform_y < grid.size()
+				and x >= 0
+				and x < grid[platform_y].size()
+			):
+				grid[platform_y][x] = 0
 
 
 func clear_platforms(platforms: Array[Dictionary]) -> void:
