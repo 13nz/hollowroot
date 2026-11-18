@@ -324,6 +324,14 @@ func find_reachable_platform_x(
 
 		if gap > float(max_horizontal_gap_tiles * TILE_SIZE):
 			continue
+			
+		# check platform star & end x
+		if not has_valid_platform_alignment(
+			previous_platform,
+			candidate_x,
+			next_width
+		):
+			continue
 
 		var candidate: Dictionary = {
 			"x": candidate_x,
@@ -750,13 +758,6 @@ func find_branch_platform_x(
 			continue
 		
 		# check x start & end of platforms
-		if not has_valid_platform_alignment(
-			previous_platform,
-			candidate_x,
-			next_width
-		):
-			continue
-			
 		if not has_valid_platform_alignment(
 			previous_platform,
 			candidate_x,
