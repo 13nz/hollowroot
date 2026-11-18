@@ -493,3 +493,7 @@ func is_platform_reachable(
 			return true
 
 	return false
+	
+# helper for camera script to get full dungeon view
+func get_dungeon_size() -> Vector2:
+	return Vector2(total_width, total_height) * TILE_SIZE

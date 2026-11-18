@@ -9,6 +9,7 @@
 [ext_resource type="Texture2D" uid="uid://3a7aahc1hyj" path="res://assets/sprites/player/walk_player_back.png" id="7_myrg7"]
 [ext_resource type="Texture2D" uid="uid://cj5hcc31touew" path="res://assets/sprites/player/walk_player_front.png" id="8_kvlxm"]
 [ext_resource type="Texture2D" uid="uid://ba0ki67skk1lr" path="res://assets/sprites/player/walk_player_side.png" id="9_uf5tr"]
+[ext_resource type="Script" uid="uid://yyea1yo3v2pm" path="res://scripts/helpers/camera_overview.gd" id="10_je7p5"]
 [ext_resource type="Script" uid="uid://do105lyiba5l0" path="res://scripts/player/player_stats.gd" id="10_lgqa7"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_wnwbv"]
@@ -254,6 +255,7 @@ shape = SubResource("CapsuleShape2D_hquah")
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1719120288]
 zoom = Vector2(3, 3)
 position_smoothing_enabled = true
+script = ExtResource("10_je7p5")
 
 [node name="PlayerStats" type="Node2D" parent="." unique_id=1662549800]
 script = ExtResource("10_lgqa7")

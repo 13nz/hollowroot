@@ -147,7 +147,8 @@ func generate_rock_cells(
 
 
 
-# removes rock cells that do not belong to a formation at least two tiles thick
+
+# removes isolated cells and thin features while preserving organic formations
 func clean_rock_features(
 	cave_grid: Array[Array],
 	grid_width: int,
@@ -188,24 +189,37 @@ func clean_rock_features(
 				row.append(1)
 				continue
 
-			if cave_grid[y][x] == 0:
-				row.append(0)
-				continue
-
-			if belongs_to_solid_2x2_block(
+			var neighbor_count: int = count_solid_neighbors(
 				cave_grid,
 				x,
 				y,
 				grid_width,
 				grid_height
-			):
-				row.append(1)
+			)
+
+			var cardinal_count: int = count_cardinal_neighbors(
+				cave_grid,
+				x,
+				y,
+				grid_width,
+				grid_height
+			)
+
+			if cave_grid[y][x] == 1:
+				# remove isolated cells and narrow protrusions
+				row.append(
+					1 if neighbor_count >= 3 else 0
+				)
 			else:
-				row.append(0)
+				# fill tiny gaps completely surrounded by rock
+				row.append(
+					1 if cardinal_count == 4 else 0
+				)
 
 		cleaned_grid.append(row)
 
 	return cleaned_grid
+
 
 
 # checks whether a rock cell belongs to at least one completely solid 2x2 block
