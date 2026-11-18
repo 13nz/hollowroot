@@ -45,10 +45,16 @@ const TERRAIN_ID: int = 0
 
 @export_group("rock formations")
 @export var generate_rock_formations: bool = true
-@export_range(0, 20, 1) var formation_count: int = 8
-@export_range(1, 5, 1) var formation_depth: int = 3
-@export_range(1, 5, 1) var formation_height: int = 3
+@export_range(0, 20, 1) var formation_count: int = 12
+@export_range(1, 8, 1) var formation_depth: int = 6
+@export_range(1, 10, 1) var formation_height: int = 7
 @export_range(1, 8, 1) var formation_route_clearance: int = 4
+
+@export_group("floating platforms")
+@export var generate_floating_platforms: bool = true
+@export_range(0, 40, 1) var floating_platform_count: int = 18
+@export_range(2, 6, 1) var floating_platform_min_width: int = 2
+@export_range(2, 8, 1) var floating_platform_max_width: int = 5
 
 @export_group("optional branches")
 @export var generate_optional_branches: bool = true
@@ -119,6 +125,9 @@ func generate_dungeon() -> void:
 
 		if generate_rock_formations:
 			generate_formations()
+
+		if generate_floating_platforms:
+			generate_floating_platforms_pass()
 
 		if generate_optional_branches:
 			generate_branches()
@@ -232,7 +241,7 @@ func generate_main_path() -> bool:
 		var next_y: int = maxi(
 			exit_y,
 			current_y - max_vertical_gap_tiles
-		)
+		)	
 
 		var next_width: int = get_random_platform_width()
 
@@ -378,6 +387,29 @@ func get_platform_gap(
 		return float(first_x - (second_x + second_width)) * TILE_SIZE
 
 	return 0.0
+	
+
+# checks if two platforms one above the other dont start and end at the same x
+# so that the player is able to jump up
+func has_valid_platform_alignment(
+	previous_platform: Dictionary,
+	next_x: int,
+	next_width: int
+) -> bool:
+	var previous_x: int = int(previous_platform["x"])
+	var previous_width: int = int(previous_platform["width"])
+
+	var previous_end: int = previous_x + previous_width
+	var next_end: int = next_x + next_width
+
+	if next_x == previous_x:
+		return false
+
+	if next_end == previous_end:
+		return false
+
+	return true
+
 
 
 func get_random_platform_width() -> int:
@@ -426,58 +458,151 @@ func validate_main_path() -> bool:
 func generate_formations() -> void:
 	var generated_count: int = 0
 	var attempts: int = 0
-	var maximum_attempts: int = formation_count * 12
+	var maximum_attempts: int = formation_count * 15
 
 	while generated_count < formation_count and attempts < maximum_attempts:
 		attempts += 1
 
-		var grow_from_left: bool = rng.randf() < 0.5
+		var formation_type: int = rng.randi_range(0, 2)
+		var cells: Array[Vector2i] = []
 
-		var start_y: int = rng.randi_range(
-			vertical_border + 2,
-			vertical_border + playable_height - formation_height - 2
+		var height: int = rng.randi_range(
+			3,
+			maxi(3, formation_height)
 		)
 
 		var depth: int = rng.randi_range(
-			2,
-			maxi(2, formation_depth)
+			3,
+			maxi(3, formation_depth)
 		)
 
-		var height: int = rng.randi_range(
-			2,
-			maxi(2, formation_height)
-		)
+		if formation_type == 0:
+			# grow from the left wall
+			var start_y: int = rng.randi_range(
+				vertical_border + 2,
+				vertical_border + playable_height - height - 2
+			)
 
-		var added_cells: int = 0
+			for row in range(height):
+				var row_depth: int = rng.randi_range(
+					maxi(1, depth - 2),
+					depth
+				)
 
-		for row_offset in range(height):
-			var current_y: int = start_y + row_offset
-			var row_depth: int = rng.randi_range(1, depth)
+				for column in range(row_depth):
+					cells.append(Vector2i(
+						horizontal_border + column,
+						start_y + row
+					))
 
-			for column in range(row_depth):
-				var cell_x: int
+		elif formation_type == 1:
+			# grow from the right wall
+			var start_y: int = rng.randi_range(
+				vertical_border + 2,
+				vertical_border + playable_height - height - 2
+			)
 
-				if grow_from_left:
-					cell_x = horizontal_border + column
-				else:
-					cell_x = horizontal_border + playable_width - 1 - column
+			for row in range(height):
+				var row_depth: int = rng.randi_range(
+					maxi(1, depth - 2),
+					depth
+				)
 
-				if not is_inside_playable_area(cell_x, current_y):
-					continue
+				for column in range(row_depth):
+					cells.append(Vector2i(
+						horizontal_border + playable_width - 1 - column,
+						start_y + row
+					))
 
-				if is_near_main_platform(cell_x, current_y):
-					continue
+		else:
+			# hang from the ceiling
+			var start_x: int = rng.randi_range(
+				horizontal_border + 1,
+				horizontal_border + playable_width - depth - 1
+			)
 
-				if dungeon_grid[current_y][cell_x] == 1:
-					continue
+			for column in range(depth):
+				var column_height: int = rng.randi_range(
+					1,
+					height
+				)
 
-				dungeon_grid[current_y][cell_x] = 1
-				added_cells += 1
+				for row in range(column_height):
+					cells.append(Vector2i(
+						start_x + column,
+						vertical_border + row
+					))
 
-		if added_cells > 0:
+		if try_add_terrain_cells(cells):
 			generated_count += 1
 
 	print("rock formations generated: ", generated_count)
+
+
+# generate platform formations
+func generate_floating_platforms_pass() -> void:
+	var generated_count: int = 0
+	var attempts: int = 0
+	var maximum_attempts: int = floating_platform_count * 15
+
+	while generated_count < floating_platform_count and attempts < maximum_attempts:
+		attempts += 1
+
+		var platform_width: int = rng.randi_range(
+			floating_platform_min_width,
+			floating_platform_max_width
+		)
+
+		var start_x: int = rng.randi_range(
+			horizontal_border + 1,
+			horizontal_border + playable_width - platform_width - 1
+		)
+
+		var start_y: int = rng.randi_range(
+			vertical_border + 2,
+			vertical_border + playable_height - 2
+		)
+
+		var cells: Array[Vector2i] = []
+
+		for x in range(platform_width):
+			cells.append(Vector2i(
+				start_x + x,
+				start_y
+			))
+
+		if try_add_terrain_cells(cells):
+			generated_count += 1
+
+	print("floating platforms generated: ", generated_count)
+
+
+func try_add_terrain_cells(cells: Array[Vector2i]) -> bool:
+	var added_cells: Array[Vector2i] = []
+
+	for cell in cells:
+		if not is_inside_playable_area(cell.x, cell.y):
+			continue
+
+		if dungeon_grid[cell.y][cell.x] == 1:
+			continue
+
+		dungeon_grid[cell.y][cell.x] = 1
+		added_cells.append(cell)
+
+	if added_cells.is_empty():
+		return false
+
+	# keep the formation only if the main route remains accessible
+	if validate_main_path():
+		return true
+
+	# undo the formation if it blocks the main route
+	for cell in added_cells:
+		dungeon_grid[cell.y][cell.x] = 0
+
+	return false
+
 
 
 func is_near_main_platform(x: int, y: int) -> bool:
@@ -622,6 +747,21 @@ func find_branch_platform_x(
 			continue
 
 		if gap > float(max_horizontal_gap_tiles * TILE_SIZE):
+			continue
+		
+		# check x start & end of platforms
+		if not has_valid_platform_alignment(
+			previous_platform,
+			candidate_x,
+			next_width
+		):
+			continue
+			
+		if not has_valid_platform_alignment(
+			previous_platform,
+			candidate_x,
+			next_width
+		):
 			continue
 
 		if not is_jump_clear(
