@@ -28,6 +28,14 @@ const TERRAIN_ID: int = 0
 @export_range(1, 8, 1) var birth_limit: int = 5
 @export_range(1, 8, 1) var survival_limit: int = 4
 
+@export_group("movement validation")
+@export var player_half_width: float = 8.0
+@export var player_half_height: float = 12.0
+@export var platformer_run_speed: float = 160.0
+@export var jump_velocity: float = -380.0
+@export var gravity: float = 900.0
+@export var simulation_step: float = 1.0 / 60.0
+
 var cave_grid: Array = []
 var rendered_cells: Array[Vector2i] = []
 var spawn_cell: Vector2i
@@ -72,12 +80,24 @@ func generate_cave() -> void:
 		border_thickness
 	)
 
+	# validation
+	var movement_settings: Dictionary = {
+		"tile_size": TILE_SIZE,
+		"player_half_width": player_half_width,
+		"player_half_height": player_half_height,
+		"platformer_run_speed": platformer_run_speed,
+		"jump_velocity": jump_velocity,
+		"gravity": gravity,
+		"simulation_step": simulation_step
+	}
+
 	var route_result: Dictionary = CaveRouteGenerator.generate(
 		cave_grid,
 		cave_width,
 		cave_height,
 		border_thickness,
-		generation_seed
+		generation_seed,
+		movement_settings
 	)
 
 	spawn_cell = route_result["spawn_cell"]
@@ -99,6 +119,9 @@ func generate_cave() -> void:
 	if print_generation_info:
 		print("generated cave with seed: ", generation_seed)
 		print("main route points: ", route_result["route_points"].size())
+		print("walkable surfaces: ", route_result["surfaces"].size())
+		print("reachable surfaces: ", route_result["reachable_surfaces"].size())
+		print("exit reachable: ", route_result["route_valid"])
 		print("spawn cell: ", spawn_cell)
 		print("exit cell: ", exit_cell)
 
