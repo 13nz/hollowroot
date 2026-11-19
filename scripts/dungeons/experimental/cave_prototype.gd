@@ -103,6 +103,15 @@ func generate_cave() -> void:
 	spawn_cell = route_result["spawn_cell"]
 	exit_cell = route_result["exit_cell"]
 
+	print("route result: ", route_result)
+	print("spawn cell: ", spawn_cell)
+	print("exit cell: ", exit_cell)
+	
+	print(
+		"grid path connected: ",
+		check_grid_connectivity(cave_grid, spawn_cell, exit_cell)
+	)
+
 	apply_solid_border()
 
 	rendered_cells = CaveRenderer.render(
@@ -115,12 +124,15 @@ func generate_cave() -> void:
 	)
 
 	update_spawn_and_exit()
+	print("spawn area:")
+	print_cave_area(spawn_cell)
+
+	print("exit area:")
+	print_cave_area(exit_cell)
 
 	if print_generation_info:
 		print("generated cave with seed: ", generation_seed)
-		print("main route points: ", route_result["route_points"].size())
-		print("walkable surfaces: ", route_result["surfaces"].size())
-		print("reachable surfaces: ", route_result["reachable_surfaces"].size())
+		print("path positions: ", route_result["route_points"].size())
 		print("exit reachable: ", route_result["route_valid"])
 		print("spawn cell: ", spawn_cell)
 		print("exit cell: ", exit_cell)
@@ -168,6 +180,67 @@ func update_spawn_and_exit() -> void:
 
 	if dungeon_exit != null:
 		dungeon_exit.global_position = exit_position
+
+
+func print_cave_area(center: Vector2i, radius: int = 5) -> void:
+	for y in range(center.y - radius, center.y + radius + 1):
+		var line: String = ""
+
+		for x in range(center.x - radius, center.x + radius + 1):
+			if y < 0 or y >= cave_grid.size() or x < 0 or x >= cave_grid[y].size():
+				line += "#"
+			else:
+				line += "#" if cave_grid[y][x] == 1 else "."
+
+		print(line)
+
+
+# checks whether the entrance and exit are connected through empty cells
+func check_grid_connectivity(
+	grid: Array,
+	start: Vector2i,
+	finish: Vector2i
+) -> bool:
+	if (
+		grid[start.y][start.x] != 0
+		or grid[finish.y][finish.x] != 0
+	):
+		print("spawn or exit is inside solid rock")
+		return false
+
+	var visited: Dictionary = {start: true}
+	var queue: Array[Vector2i] = [start]
+	var directions: Array[Vector2i] = [
+		Vector2i.UP,
+		Vector2i.DOWN,
+		Vector2i.LEFT,
+		Vector2i.RIGHT
+	]
+
+	var index: int = 0
+
+	while index < queue.size():
+		var current: Vector2i = queue[index]
+		index += 1
+
+		if current == finish:
+			return true
+
+		for direction in directions:
+			var next: Vector2i = current + direction
+
+			if (
+				next.x < 0 or next.x >= grid[0].size()
+				or next.y < 0 or next.y >= grid.size()
+				or grid[next.y][next.x] == 1
+				or visited.has(next)
+			):
+				continue
+
+			visited[next] = true
+			queue.append(next)
+
+	return false
 
 
 # returns the cave dimensions in pixels

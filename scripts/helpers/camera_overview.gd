@@ -20,8 +20,8 @@ func toggle_overview() -> void:
 		player_position = global_position
 		player_zoom = zoom
 
-		#var generator = get_tree().current_scene.get_node("DungeonGenerator")
-		var generator = get_tree().current_scene.get_node("CavePrototype")
+		var generator = get_tree().current_scene.get_node("DungeonGenerator")
+		#var generator = get_tree().current_scene.get_node("CavePrototype")
 		var dungeon_size: Vector2 = generator.get_dungeon_size()
 
 		var viewport_size: Vector2 = get_viewport_rect().size
