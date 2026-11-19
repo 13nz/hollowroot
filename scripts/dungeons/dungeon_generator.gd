@@ -172,6 +172,7 @@ func get_generation_settings() -> Dictionary:
 	}
 
 
+
 func generate_dungeon() -> void:
 	if not validate_configuration():
 		return
@@ -184,15 +185,61 @@ func generate_dungeon() -> void:
 		loot_positions.clear()
 		protected_route_rows.clear()
 
+		# generate the cave before creating the route
 		initialize_grid()
+
+		var cellular_generator: DungeonCellularAutomata = (
+			CellularAutomataScript.new()
+		)
+
+		var no_protected_route: Array[Dictionary] = []
+
+		var generated_cells: Array[Vector2i] = (
+			cellular_generator.generate_rock_cells(
+				playable_width,
+				playable_height,
+				horizontal_border,
+				vertical_border,
+				no_protected_route,
+				rng,
+				cellular_fill_probability,
+				cellular_smoothing_iterations,
+				cellular_birth_limit,
+				cellular_survival_limit,
+				cellular_route_clearance,
+				cellular_boundary_rock
+			)
+		)
+
+		for cell in generated_cells:
+			dungeon_grid[cell.y][cell.x] = 1
+
+		# preserve the generated cave while preparing a temporary route grid
+		var cave_grid: Array[Array] = dungeon_grid.duplicate(true)
+		var route_grid: Array[Array] = create_empty_grid()
+
+		dungeon_grid = route_grid
 		configure_generators()
 
 		main_path = path_generator.generate_main_path()
+
 		if main_path.is_empty():
-			print("attempt ", attempt + 1, ": main route generation failed")
+			print("attempt ", attempt + 1, ": route generation failed")
+			dungeon_grid = cave_grid
 			continue
 
-		# reconfigure geometry after the main route has been created
+		# restore the cave and reconnect the validators to it
+		dungeon_grid = cave_grid
+		configure_generators()
+
+		# merge the generated route into the cave and carve traversal space
+		merge_route_platforms(route_grid)
+
+		if not validate_main_path():
+			print("attempt ", attempt + 1, ": carved route validation failed")
+			continue
+
+		# configure secondary geometry against the cave
 		geometry_generator.configure(
 			dungeon_grid,
 			get_generation_settings(),
@@ -201,70 +248,24 @@ func generate_dungeon() -> void:
 			Callable(self, "validate_main_path")
 		)
 
-		if generate_rock_formations:
-			if use_cellular_automata:
-				var cellular_generator: DungeonCellularAutomata = CellularAutomataScript.new()
-
-				var generated_cells: Array[Vector2i] = (
-					cellular_generator.generate_rock_cells(
-						playable_width,
-						playable_height,
-						horizontal_border,
-						vertical_border,
-						main_path,
-						rng,
-						cellular_fill_probability,
-						cellular_smoothing_iterations,
-						cellular_birth_limit,
-						cellular_survival_limit,
-						cellular_route_clearance,
-						cellular_boundary_rock
-					)
-				)
-
-				var accepted_cells: int = 0
-				var added_cells: Array[Vector2i] = []
-
-				# add the complete cave layout before validating the main route
-				for cell in generated_cells:
-					if dungeon_grid[cell.y][cell.x] == 1:
-						continue
-
-					dungeon_grid[cell.y][cell.x] = 1
-					added_cells.append(cell)
-
-				if validate_main_path():
-					accepted_cells = added_cells.size()
-				else:
-					# restore the original grid if the cave blocks the guaranteed route
-					for cell in added_cells:
-						dungeon_grid[cell.y][cell.x] = 0
-
-					print("cellular automata layout rejected: main route blocked")
-
-				print("cellular automata rock cells added: ", accepted_cells)
-			else:
-				geometry_generator.generate_formations()
-
-		if generate_floating_platforms:
-			geometry_generator.generate_floating_platforms_pass()
-
 		if generate_optional_branches:
-			var branch_report: Dictionary = path_generator.generate_branches(main_path)
+			var branch_report: Dictionary = path_generator.generate_branches(
+				main_path
+			)
 			optional_branches.assign(branch_report["branches"])
 			loot_positions.assign(branch_report["loot_positions"])
 
-		# store route rows for later systems that need to protect the main path
 		for platform in main_path:
 			var route_y: int = int(platform["y"])
+
 			if not protected_route_rows.has(route_y):
 				protected_route_rows.append(route_y)
 
+		# validate the final route and its exit accessibility
 		if not validate_main_path():
-			print("attempt ", attempt + 1, ": main route validation failed")
+			print("attempt ", attempt + 1, ": final route validation failed")
 			continue
 
-		# analyze platform accessibility after all geometry has been generated
 		var reachability_report: Dictionary = reachability_analyzer.analyze(
 			dungeon_grid,
 			horizontal_border,
@@ -275,12 +276,10 @@ func generate_dungeon() -> void:
 			Callable(movement_validator, "is_jump_clear")
 		)
 
-		
 		print("detected platforms: ", reachability_report["platforms"].size())
 		print("reachable platforms: ", reachability_report["reachable"].size())
 		print("unreachable platforms: ", reachability_report["unreachable"].size())
 
-		# reject the layout if the exit cannot be reached from the spawn
 		if not is_platform_reachable(
 			main_path.back(),
 			reachability_report["reachable"]
@@ -289,7 +288,6 @@ func generate_dungeon() -> void:
 			continue
 
 		generation_succeeded = true
-
 		print("accepted dungeon layout on attempt ", attempt + 1)
 		break
 
@@ -306,6 +304,7 @@ func generate_dungeon() -> void:
 	print("optional branches: ", optional_branches.size())
 	print("loot locations: ", loot_positions.size())
 	print("generation seed: ", rng.seed)
+
 
 
 # validates exported references and values before generation starts
@@ -493,6 +492,148 @@ func is_platform_reachable(
 			return true
 
 	return false
+
+
+# creates a separate empty grid with the same outer boundary
+func create_empty_grid() -> Array[Array]:
+	var new_grid: Array[Array] = []
+
+	for y in range(total_height):
+		var row: Array[int] = []
+
+		for x in range(total_width):
+			var is_inside: bool = is_inside_playable_area(x, y)
+			row.append(0 if is_inside else 1)
+
+		new_grid.append(row)
+
+	return new_grid
+
+
+
+
+# merges the route into the cave and carves only the space needed for jumps
+func merge_route_platforms(route_grid: Array[Array]) -> void:
+	# copy the exact platform shapes generated by the path generator
+	for y in range(total_height):
+		for x in range(total_width):
+			if (
+				is_inside_playable_area(x, y)
+				and route_grid[y][x] == 1
+			):
+				dungeon_grid[y][x] = 1
+
+	# carve the simulated jump trajectories between consecutive platforms
+	for index in range(main_path.size() - 1):
+		carve_jump_corridor(
+			main_path[index],
+			main_path[index + 1]
+		)
+
+	# restore every route platform after carving overlapping jump corridors
+	for y in range(total_height):
+		for x in range(total_width):
+			if (
+				is_inside_playable_area(x, y)
+				and route_grid[y][x] == 1
+			):
+				dungeon_grid[y][x] = 1
+
+
+# carves a narrow corridor following the validator's jump simulation
+func carve_jump_corridor(
+	source_platform: Dictionary,
+	target_platform: Dictionary
+) -> void:
+	var tile_size: int = TILE_SIZE
+	var half_width: float = player_half_width
+	var half_height: float = player_half_height
+
+	var source_x: int = int(source_platform["x"])
+	var source_y: int = int(source_platform["y"])
+	var source_width: int = int(source_platform["width"])
+
+	var target_x: int = int(target_platform["x"])
+	var target_y: int = int(target_platform["y"])
+	var target_width: int = int(target_platform["width"])
+
+	var source_center: float = (
+		float(source_x) + float(source_width) / 2.0
+	) * tile_size
+
+	var target_center: float = (
+		float(target_x) + float(target_width) / 2.0
+	) * tile_size
+
+	var direction: float = sign(target_center - source_center)
+
+	if direction == 0.0:
+		return
+
+	var start_x: float
+
+	if direction > 0.0:
+		start_x = (
+			float(source_x + source_width) * tile_size
+			- half_width - 1.0
+		)
+	else:
+		start_x = (
+			float(source_x) * tile_size
+			+ half_width + 1.0
+		)
+
+	var position: Vector2 = Vector2(
+		start_x,
+		float(source_y * tile_size) - half_height
+	)
+
+	var vertical_speed: float = float(player.get("jump_velocity"))
+	var gravity_value: float = float(player.get("gravity"))
+	var horizontal_speed: float = float(player.get("platformer_run_speed"))
+	var step: float = jump_simulation_step
+
+	var target_surface_y: float = float(target_y * tile_size)
+	var elapsed_time: float = 0.0
+
+	while elapsed_time < 2.0:
+		position.x += direction * horizontal_speed * step
+		position.y += vertical_speed * step
+		vertical_speed += gravity_value * step
+		elapsed_time += step
+
+		# stop once the player reaches the target platform
+		if (
+			vertical_speed > 0.0
+			and position.y + half_height >= target_surface_y
+		):
+			break
+
+		# carve the player's collision bounds with a one-tile margin
+		clear_jump_position(position)
+
+
+# clears rock intersecting the player's simulated jump position
+func clear_jump_position(position: Vector2) -> void:
+	var tile_size: int = TILE_SIZE
+	var margin: int = tile_size
+
+	var left: float = position.x - player_half_width - margin
+	var right: float = position.x + player_half_width + margin
+	var top: float = position.y - player_half_height - margin
+	var bottom: float = position.y + player_half_height + margin
+
+	var start_x: int = floori(left / tile_size)
+	var end_x: int = floori((right - 0.01) / tile_size)
+	var start_y: int = floori(top / tile_size)
+	var end_y: int = floori((bottom - 0.01) / tile_size)
+
+	for y in range(start_y, end_y + 1):
+		for x in range(start_x, end_x + 1):
+			if is_inside_playable_area(x, y):
+				dungeon_grid[y][x] = 0
+
+
 	
 # helper for camera script to get full dungeon view
 func get_dungeon_size() -> Vector2:
