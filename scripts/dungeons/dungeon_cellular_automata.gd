@@ -146,9 +146,7 @@ func generate_rock_cells(
 	return rock_cells
 
 
-
-
-# removes isolated cells and thin features while preserving organic formations
+# removes isolated cells and one-tile protrusions while preserving thick formations
 func clean_rock_features(
 	cave_grid: Array[Array],
 	grid_width: int,
@@ -168,7 +166,6 @@ func clean_rock_features(
 			var absolute_x: int = x + horizontal_border
 			var absolute_y: int = y + vertical_border
 
-			# keep the guaranteed route and its clearance open
 			if is_route_protected(
 				absolute_x,
 				absolute_y,
@@ -189,14 +186,6 @@ func clean_rock_features(
 				row.append(1)
 				continue
 
-			var neighbor_count: int = count_solid_neighbors(
-				cave_grid,
-				x,
-				y,
-				grid_width,
-				grid_height
-			)
-
 			var cardinal_count: int = count_cardinal_neighbors(
 				cave_grid,
 				x,
@@ -205,21 +194,26 @@ func clean_rock_features(
 				grid_height
 			)
 
+			var neighbor_count: int = count_solid_neighbors(
+				cave_grid,
+				x,
+				y,
+				grid_width,
+				grid_height
+			)
+
 			if cave_grid[y][x] == 1:
-				# remove isolated cells and narrow protrusions
+				# remove thin protrusions and cells connected at only one edge
 				row.append(
-					1 if neighbor_count >= 3 else 0
+					1 if cardinal_count >= 2 and neighbor_count >= 4 else 0
 				)
 			else:
-				# fill tiny gaps completely surrounded by rock
-				row.append(
-					1 if cardinal_count == 4 else 0
-				)
+				# fill completely enclosed one-cell gaps
+				row.append(1 if cardinal_count == 4 else 0)
 
 		cleaned_grid.append(row)
 
 	return cleaned_grid
-
 
 
 # checks whether a rock cell belongs to at least one completely solid 2x2 block

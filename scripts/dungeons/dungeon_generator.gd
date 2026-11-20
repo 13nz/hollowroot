@@ -36,9 +36,9 @@ const TERRAIN_ID: int = 0
 @export_range(0, 10, 1) var max_branches: int = 2
 
 @export_group("platform dimensions")
-@export_range(2, 10, 1) var min_platform_width: int = 3
-@export_range(2, 15, 1) var max_platform_width: int = 6
-@export_range(1, 4, 1) var main_platform_depth: int = 2
+@export_range(5, 10, 1) var min_platform_width: int = 5
+@export_range(5, 15, 1) var max_platform_width: int = 7
+@export_range(1, 4, 1) var main_platform_depth: int = 3
 
 @export_group("movement constraints")
 @export_range(1, 10, 1) var max_horizontal_gap_tiles: int = 2
@@ -72,10 +72,10 @@ const TERRAIN_ID: int = 0
 @export_range(6, 16, 1) var exploration_passage_max_length: int = 9
 
 @export_group("floating platforms")
-@export var generate_floating_platforms: bool = true
-@export_range(0, 40, 1) var floating_platform_count: int = 18
-@export_range(2, 6, 1) var floating_platform_min_width: int = 2
-@export_range(2, 8, 1) var floating_platform_max_width: int = 5
+@export var generate_floating_platforms: bool = false
+@export_range(0, 40, 1) var floating_platform_count: int = 0
+@export_range(5, 8, 1) var floating_platform_min_width: int = 5
+@export_range(5, 8, 1) var floating_platform_max_width: int = 7
 
 @export_group("optional branches")
 @export var generate_optional_branches: bool = true
@@ -298,8 +298,11 @@ func generate_dungeon() -> void:
 		print("reachable platforms: ", reachability_report["reachable"].size())
 		print("unreachable platforms: ", reachability_report["unreachable"].size())
 
-		# keep the detected platform report for optional exploration analysis
-		if not validate_main_path():
+		# reject layouts where the exit cannot be reached from the spawn
+		if not is_platform_reachable(
+			main_path.back(),
+			reachability_report["reachable"]
+		):
 			print("attempt ", attempt + 1, ": exit platform is unreachable")
 			continue
 
@@ -666,33 +669,19 @@ func clear_jump_position(position: Vector2) -> void:
 
 # clears the player standing space above every main route platform
 func clear_main_path_headroom() -> void:
+	var clearance_height: int = ceili(
+		(player_half_height * 2.0 + jump_safety_margin) / TILE_SIZE
+	)
+
 	for platform in main_path:
 		var platform_x: int = int(platform["x"])
 		var platform_y: int = int(platform["y"])
 		var platform_width: int = int(platform["width"])
 
-		var center_x: float = (
-			float(platform_x) + float(platform_width) / 2.0
-		) * TILE_SIZE
-
-		var platform_top: float = float(platform_y) * TILE_SIZE
-
-		var left: float = center_x - player_half_width
-		var right: float = center_x + player_half_width
-		var top: float = platform_top - player_half_height * 2.0
-
-		var start_x: int = floori(left / TILE_SIZE)
-		var end_x: int = floori((right - 0.01) / TILE_SIZE)
-		var start_y: int = floori(top / TILE_SIZE)
-		var end_y: int = floori((platform_top - 0.01) / TILE_SIZE)
-
-		# clear only the cells occupied by a standing player
-		for y in range(start_y, end_y + 1):
-			for x in range(start_x, end_x + 1):
+		for y in range(platform_y - clearance_height, platform_y):
+			for x in range(platform_x, platform_x + platform_width):
 				if is_inside_playable_area(x, y):
 					dungeon_grid[y][x] = 0
-
-
 	
 # helper for camera script to get full dungeon view
 func get_dungeon_size() -> Vector2:

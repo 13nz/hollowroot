@@ -529,7 +529,7 @@ func carve_exploration_passage(
 	var current_x: int = start_x
 
 	while true:
-		for y in range(floor_y - 3, floor_y):
+		for y in range(floor_y - 5, floor_y):
 			var cell := Vector2i(current_x, y)
 
 			if not original_cells.has(cell):

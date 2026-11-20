@@ -136,8 +136,7 @@ func find_platform_surfaces(
 
 	return platforms
 
-
-# locates the detected surface containing the center of the spawn platform
+# locates the surface containing the spawn and limits it to the actual spawn platform
 func find_spawn_platform(
 	platforms: Array[Dictionary],
 	spawn_platform: Dictionary
@@ -159,6 +158,7 @@ func find_spawn_platform(
 			and spawn_center >= platform_x
 			and spawn_center < platform_end
 		):
+			platforms[index] = spawn_platform.duplicate()
 			return index
 
 	return -1
