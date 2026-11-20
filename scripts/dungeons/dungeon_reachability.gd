@@ -32,6 +32,18 @@ func analyze(
 		}
 
 	var start_index: int = find_spawn_platform(platforms, spawn_platform)
+	
+	print("spawn platform requested: ", spawn_platform)
+	print("spawn platform match index: ", start_index)
+
+	var spawn_x: int = int(spawn_platform["x"])
+	var spawn_y: int = int(spawn_platform["y"])
+	var spawn_width: int = int(spawn_platform["width"])
+	var spawn_center: int = spawn_x + floori(float(spawn_width) / 2.0)
+
+	print("spawn center grid cell: ", spawn_center, ", ", spawn_y)
+	print("spawn platform row: ", grid[spawn_y])
+	print("spawn row above: ", grid[spawn_y - 1])
 
 	if start_index == -1:
 		push_warning("could not identify the spawn platform")

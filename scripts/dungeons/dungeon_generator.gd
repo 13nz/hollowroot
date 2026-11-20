@@ -66,6 +66,10 @@ const TERRAIN_ID: int = 0
 @export_range(1, 8, 1) var cellular_route_clearance: int = 3
 @export var cellular_boundary_rock: bool = true
 
+@export_group("exploration passages")
+@export_range(1, 5, 1) var exploration_passage_count: int = 3
+@export_range(4, 12, 1) var exploration_passage_min_length: int = 5
+@export_range(6, 16, 1) var exploration_passage_max_length: int = 9
 
 @export_group("floating platforms")
 @export var generate_floating_platforms: bool = true
@@ -169,6 +173,9 @@ func get_generation_settings() -> Dictionary:
 		"floating_platform_min_width": floating_platform_min_width,
 		"floating_platform_max_width": floating_platform_max_width,
 		"main_platform_depth": main_platform_depth,
+		"exploration_passage_count": exploration_passage_count,
+		"exploration_passage_min_length": exploration_passage_min_length,
+		"exploration_passage_max_length": exploration_passage_max_length,
 	}
 
 
@@ -248,12 +255,23 @@ func generate_dungeon() -> void:
 			Callable(self, "validate_main_path")
 		)
 
+		# add irregular rock formations without blocking the main route
+		if generate_rock_formations:
+			geometry_generator.generate_formations()
+			geometry_generator.cleanup_formation_corners()
+
+
+		# generate optional platform branches
 		if generate_optional_branches:
 			var branch_report: Dictionary = path_generator.generate_branches(
 				main_path
 			)
 			optional_branches.assign(branch_report["branches"])
 			loot_positions.assign(branch_report["loot_positions"])
+
+		# restore standing clearance after all additional geometry
+		clear_main_path_headroom()
+
 
 		for platform in main_path:
 			var route_y: int = int(platform["y"])
@@ -280,10 +298,8 @@ func generate_dungeon() -> void:
 		print("reachable platforms: ", reachability_report["reachable"].size())
 		print("unreachable platforms: ", reachability_report["unreachable"].size())
 
-		if not is_platform_reachable(
-			main_path.back(),
-			reachability_report["reachable"]
-		):
+		# keep the detected platform report for optional exploration analysis
+		if not validate_main_path():
 			print("attempt ", attempt + 1, ": exit platform is unreachable")
 			continue
 
@@ -433,6 +449,7 @@ func render_dungeon() -> void:
 	)
 
 
+
 # positions the player spawn and exit using the first and last route platforms
 func update_spawn_and_exit() -> void:
 	if main_path.is_empty():
@@ -441,27 +458,40 @@ func update_spawn_and_exit() -> void:
 	var spawn_platform: Dictionary = main_path.front()
 	var exit_platform: Dictionary = main_path.back()
 
-	var spawn_local_position: Vector2 = Vector2(
-		(
-			float(spawn_platform["x"])
-			+ float(spawn_platform["width"]) / 2.0
-		) * TILE_SIZE,
-		float(spawn_platform["y"]) * TILE_SIZE - 12.0
+	var spawn_cell := Vector2i(
+		int(spawn_platform["x"]) + int(spawn_platform["width"]) / 2,
+		int(spawn_platform["y"])
 	)
 
-	var exit_local_position: Vector2 = Vector2(
-		(
-			float(exit_platform["x"])
-			+ float(exit_platform["width"]) / 2.0
-		) * TILE_SIZE,
-		float(exit_platform["y"]) * TILE_SIZE - 16.0
+	var exit_cell := Vector2i(
+		int(exit_platform["x"]) + int(exit_platform["width"]) / 2,
+		int(exit_platform["y"])
 	)
 
-	player_spawn.global_position = terrain_layer.to_global(spawn_local_position)
-	dungeon_exit.global_position = terrain_layer.to_global(exit_local_position)
+	# position the player directly above the center of the spawn platform
+	var spawn_local_position: Vector2 = (
+		terrain_layer.map_to_local(spawn_cell)
+		- Vector2(0, TILE_SIZE / 2.0 + player_half_height)
+	)
+
+	# position the exit slightly above the final platform
+	var exit_local_position: Vector2 = (
+		terrain_layer.map_to_local(exit_cell)
+		- Vector2(0, TILE_SIZE / 2.0 + 16.0)
+	)
+
+	player_spawn.global_position = terrain_layer.to_global(
+		spawn_local_position
+	)
+
+	dungeon_exit.global_position = terrain_layer.to_global(
+		exit_local_position
+	)
 
 	player.global_position = player_spawn.global_position
 	player.velocity = Vector2.ZERO
+	player.reset_physics_interpolation()
+
 
 
 # checks whether a route platform exists in the reachable platform set
@@ -613,10 +643,10 @@ func carve_jump_corridor(
 		clear_jump_position(position)
 
 
-# clears rock intersecting the player's simulated jump position
+# clears the players collision space with a small safety margin
 func clear_jump_position(position: Vector2) -> void:
 	var tile_size: int = TILE_SIZE
-	var margin: int = tile_size
+	var margin: float = clampf(jump_safety_margin, 2.0, 8.0)
 
 	var left: float = position.x - player_half_width - margin
 	var right: float = position.x + player_half_width + margin
@@ -632,6 +662,35 @@ func clear_jump_position(position: Vector2) -> void:
 		for x in range(start_x, end_x + 1):
 			if is_inside_playable_area(x, y):
 				dungeon_grid[y][x] = 0
+
+
+# clears the player standing space above every main route platform
+func clear_main_path_headroom() -> void:
+	for platform in main_path:
+		var platform_x: int = int(platform["x"])
+		var platform_y: int = int(platform["y"])
+		var platform_width: int = int(platform["width"])
+
+		var center_x: float = (
+			float(platform_x) + float(platform_width) / 2.0
+		) * TILE_SIZE
+
+		var platform_top: float = float(platform_y) * TILE_SIZE
+
+		var left: float = center_x - player_half_width
+		var right: float = center_x + player_half_width
+		var top: float = platform_top - player_half_height * 2.0
+
+		var start_x: int = floori(left / TILE_SIZE)
+		var end_x: int = floori((right - 0.01) / TILE_SIZE)
+		var start_y: int = floori(top / TILE_SIZE)
+		var end_y: int = floori((platform_top - 0.01) / TILE_SIZE)
+
+		# clear only the cells occupied by a standing player
+		for y in range(start_y, end_y + 1):
+			for x in range(start_x, end_x + 1):
+				if is_inside_playable_area(x, y):
+					dungeon_grid[y][x] = 0
 
 
 	

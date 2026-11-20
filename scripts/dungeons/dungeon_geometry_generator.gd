@@ -403,3 +403,177 @@ func is_near_main_platform(x: int, y: int) -> bool:
 			return true
 
 	return false
+
+
+# generates horizontal exploration passages connected to the main route
+func generate_exploration_passages() -> void:
+	if main_path.size() < 4:
+		return
+
+	var source_indices: Array[int] = []
+
+	# avoid the entrance and exit platforms when selecting branch locations
+	for index in range(1, main_path.size() - 1):
+		source_indices.append(index)
+
+	source_indices.shuffle()
+
+	var requested_count: int = mini(
+		int(settings["exploration_passage_count"]),
+		source_indices.size()
+	)
+
+	var generated_count: int = 0
+	var used_rows: Array[int] = []
+
+	for index in source_indices:
+		if generated_count >= requested_count:
+			break
+
+		var source_platform: Dictionary = main_path[index]
+		var source_x: int = int(source_platform["x"])
+		var source_y: int = int(source_platform["y"])
+		var source_width: int = int(source_platform["width"])
+
+		# keep passages separated vertically
+		var row_is_too_close: bool = false
+
+		for previous_y in used_rows:
+			if abs(source_y - previous_y) < 4:
+				row_is_too_close = true
+				break
+
+		if row_is_too_close:
+			continue
+
+		var horizontal_border: int = int(settings["horizontal_border"])
+		var playable_width: int = int(settings["playable_width"])
+
+		var left_limit: int = horizontal_border + 2
+		var right_limit: int = horizontal_border + playable_width - 3
+
+		var left_room: int = source_x - left_limit
+		var right_room: int = right_limit - (source_x + source_width)
+
+		# grow the passage toward the side with more available space
+		var direction: int = -1 if left_room >= right_room else 1
+		var available_room: int = left_room if direction < 0 else right_room
+
+		var minimum_length: int = int(
+			settings["exploration_passage_min_length"]
+		)
+		var maximum_length: int = mini(
+			int(settings["exploration_passage_max_length"]),
+			available_room
+		)
+
+		if maximum_length < minimum_length:
+			continue
+
+		var passage_length: int = rng.randi_range(
+			minimum_length,
+			maximum_length
+		)
+
+		if carve_exploration_passage(
+			source_platform,
+			direction,
+			passage_length
+		):
+			generated_count += 1
+			used_rows.append(source_y)
+
+	print("exploration passages generated: ", generated_count)
+
+
+# carves a walkable horizontal tunnel and chamber from a route platform
+func carve_exploration_passage(
+	source_platform: Dictionary,
+	direction: int,
+	passage_length: int
+) -> bool:
+	var horizontal_border: int = int(settings["horizontal_border"])
+	var vertical_border: int = int(settings["vertical_border"])
+	var playable_width: int = int(settings["playable_width"])
+	var playable_height: int = int(settings["playable_height"])
+
+	var source_x: int = int(source_platform["x"])
+	var source_y: int = int(source_platform["y"])
+	var source_width: int = int(source_platform["width"])
+
+	var floor_y: int = source_y
+	var start_x: int
+	var end_x: int
+
+	if direction < 0:
+		# extend left from the source platform
+		start_x = source_x - 1
+		end_x = source_x - passage_length
+	else:
+		# extend right from the source platform
+		start_x = source_x + source_width
+		end_x = source_x + source_width + passage_length - 1
+
+	# keep the tunnel and chamber inside the playable region
+	if (
+		end_x - 2 < horizontal_border
+		or end_x + 2 >= horizontal_border + playable_width
+		or floor_y - 5 < vertical_border
+		or floor_y >= vertical_border + playable_height
+	):
+		return false
+
+	var original_cells: Dictionary = {}
+
+	# carve the horizontal tunnel while preserving its floor
+	var current_x: int = start_x
+
+	while true:
+		for y in range(floor_y - 3, floor_y):
+			var cell := Vector2i(current_x, y)
+
+			if not original_cells.has(cell):
+				original_cells[cell] = grid[y][current_x]
+
+			grid[y][current_x] = 0
+
+		# create a continuous walkable floor
+		var floor_cell := Vector2i(current_x, floor_y)
+
+		if not original_cells.has(floor_cell):
+			original_cells[floor_cell] = grid[floor_y][current_x]
+
+		grid[floor_y][current_x] = 1
+
+		if current_x == end_x:
+			break
+
+		current_x += direction
+
+	# widen the endpoint into a small exploration chamber
+	for x in range(end_x - 2, end_x + 3):
+		for y in range(floor_y - 5, floor_y):
+			var cell := Vector2i(x, y)
+
+			if not original_cells.has(cell):
+				original_cells[cell] = grid[y][x]
+
+			grid[y][x] = 0
+
+		# extend the chamber floor to create a wider landing area
+		var floor_cell := Vector2i(x, floor_y)
+
+		if not original_cells.has(floor_cell):
+			original_cells[floor_cell] = grid[floor_y][x]
+
+		grid[floor_y][x] = 1
+
+	# make sure the new passage has not blocked the guaranteed main route
+	if route_validator.call():
+		return true
+
+	# restore the original terrain if the passage blocks the main route
+	for cell in original_cells:
+		grid[cell.y][cell.x] = int(original_cells[cell])
+
+	return false
