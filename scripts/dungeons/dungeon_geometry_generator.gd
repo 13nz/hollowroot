@@ -577,3 +577,97 @@ func carve_exploration_passage(
 		grid[cell.y][cell.x] = int(original_cells[cell])
 
 	return false
+
+
+# adds irregular support beneath long cellular automata surfaces
+func add_surface_variations() -> void:
+	var horizontal_border: int = int(settings["horizontal_border"])
+	var vertical_border: int = int(settings["vertical_border"])
+	var playable_width: int = int(settings["playable_width"])
+	var playable_height: int = int(settings["playable_height"])
+
+	var minimum_surface_width: int = 9
+	var generated_count: int = 0
+
+	for y in range(vertical_border + 2, vertical_border + playable_height - 4):
+		var x: int = horizontal_border
+
+		while x < horizontal_border + playable_width:
+			# find the beginning of an exposed horizontal surface
+			if grid[y][x] == 1 and grid[y - 1][x] == 0:
+				var start_x: int = x
+
+				while (
+					x < horizontal_border + playable_width
+					and grid[y][x] == 1
+					and grid[y - 1][x] == 0
+				):
+					x += 1
+
+				var surface_width: int = x - start_x
+
+				if surface_width < minimum_surface_width:
+					continue
+
+				var surface: Dictionary = {
+					"x": start_x,
+					"y": y,
+					"width": surface_width
+				}
+
+				# leave the guaranteed route untouched
+				if is_near_main_platform(start_x, y):
+					continue
+
+				if rng.randf() > 0.65:
+					continue
+
+				var cells: Array[Vector2i] = []
+
+				# divide the underside into sections of different depths
+				var section_x: int = start_x
+				var section_index: int = 0
+
+				while section_x < start_x + surface_width:
+					var section_width: int = mini(
+						rng.randi_range(5, 7),
+						start_x + surface_width - section_x
+					)
+
+					var section_depth: int = rng.randi_range(2, 3)
+
+					if section_width >= 5:
+						for offset_x in range(section_width):
+							var depth: int = section_depth
+
+							# create gradual steps at section edges
+							if offset_x == 0 or offset_x == section_width - 1:
+								depth = maxi(1, section_depth - 1)
+
+							for offset_y in range(depth):
+								var cell := Vector2i(
+									section_x + offset_x,
+									y + 1 + offset_y
+								)
+
+								if (
+									cell.y < vertical_border + playable_height
+									and grid[cell.y][cell.x] == 0
+									and not is_near_main_platform(
+										cell.x,
+										cell.y
+									)
+								):
+									cells.append(cell)
+
+					section_x += section_width
+					section_index += 1
+
+				if not cells.is_empty():
+					if try_add_terrain_cells(cells):
+						generated_count += 1
+
+			else:
+				x += 1
+
+	print("irregular CA surfaces generated: ", generated_count)

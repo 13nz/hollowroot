@@ -42,8 +42,8 @@ func analyze(
 	var spawn_center: int = spawn_x + floori(float(spawn_width) / 2.0)
 
 	print("spawn center grid cell: ", spawn_center, ", ", spawn_y)
-	print("spawn platform row: ", grid[spawn_y])
-	print("spawn row above: ", grid[spawn_y - 1])
+	#print("spawn platform row: ", grid[spawn_y])
+	#print("spawn row above: ", grid[spawn_y - 1])
 
 	if start_index == -1:
 		push_warning("could not identify the spawn platform")

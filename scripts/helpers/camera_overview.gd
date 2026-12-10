@@ -1,9 +1,10 @@
+
 extends Camera2D
 
 @export_range(0.1, 1.0, 0.05) var overview_padding: float = 0.9
 
 var overview_active: bool = false
-var player_position: Vector2
+var player_local_position: Vector2
 var player_zoom: Vector2
 
 
@@ -14,16 +15,13 @@ func _input(event: InputEvent) -> void:
 
 
 func toggle_overview() -> void:
-	overview_active = not overview_active
+	var generator = get_tree().current_scene.get_node("DungeonGenerator")
 
-	if overview_active:
-		player_position = global_position
+	if not overview_active:
+		player_local_position = position
 		player_zoom = zoom
 
-		var generator = get_tree().current_scene.get_node("DungeonGenerator")
-		#var generator = get_tree().current_scene.get_node("CavePrototype")
 		var dungeon_size: Vector2 = generator.get_dungeon_size()
-
 		var viewport_size: Vector2 = get_viewport_rect().size
 
 		var zoom_x: float = viewport_size.x / dungeon_size.x
@@ -34,7 +32,11 @@ func toggle_overview() -> void:
 		global_position = generator.global_position + dungeon_size / 2.0
 		zoom = Vector2.ONE * overview_zoom
 
+		overview_active = true
+
 	else:
-		global_position = player_position
-		zoom = player_zoom
 		top_level = false
+		position = player_local_position
+		zoom = player_zoom
+
+		overview_active = false

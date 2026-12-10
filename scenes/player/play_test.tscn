@@ -1,8 +1,7 @@
 [gd_scene format=4 uid="uid://cgnxyi3wsu16e"]
 
-[ext_resource type="TileSet" uid="uid://ds12ume8cgahc" path="res://assets/tilemaps/godot_tile_test/tileset_godot_tile.tres" id="1_64pqj"]
+[ext_resource type="TileSet" uid="uid://ds12ume8cgahc" path="res://assets/tilemaps/mushroom_tileset/mushroom_tileset.png.tres" id="1_64pqj"]
 [ext_resource type="PackedScene" uid="uid://c43yc6j1vmimh" path="res://scenes/player/player.tscn" id="2_eu7e0"]
-[ext_resource type="Script" uid="uid://dkvxwdmnjrdff" path="res://scripts/player/player.gd" id="3_p0n5d"]
 
 [node name="PlayTest" type="Node2D" unique_id=1043135633]
 
@@ -11,15 +10,7 @@ tile_map_data = PackedByteArray("AAD+/wEAAAAAAAAAAAD//wEAAAABAAAAAAAAAAEAAAABAAA
 tile_set = ExtResource("1_64pqj")
 
 [node name="Player" parent="." unique_id=2024297827 instance=ExtResource("2_eu7e0")]
-script = ExtResource("3_p0n5d")
 movement_mode = 1
-top_down_speed = 100.0
-top_down_run_speed = 160.0
-platformer_speed = 100.0
 platformer_run_speed = 180.0
 jump_velocity = -275.0
-gravity = 900.0
 dash_speed = 400.0
-dash_duration = 0.15
-walk_animation_speed = 1.0
-run_animation_speed = 1.5

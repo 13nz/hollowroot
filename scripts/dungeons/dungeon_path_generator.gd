@@ -85,19 +85,7 @@ func generate_main_path() -> Array[Dictionary]:
 
 		place_platform(next_x, next_y, next_width)
 
-		# verify that adding the new platform did not obstruct the previous jump
-		if main_path.size() >= 2:
-			var previous_source: Dictionary = main_path[main_path.size() - 2]
-
-			if not jump_test.call(
-				previous_source,
-				int(current_platform["x"]),
-				int(current_platform["width"]),
-				int(current_platform["y"])
-			):
-				remove_platform(next_x, next_y, next_width)
-				clear_platforms(main_path)
-				return []
+		
 
 		main_path.append(next_platform)
 		current_platform = next_platform
@@ -130,6 +118,9 @@ func find_reachable_platform_x(
 	var previous_x: int = int(previous_platform["x"])
 	var previous_width: int = int(previous_platform["width"])
 	var candidates: Array[int] = []
+	
+	var gap_rejected: int = 0
+	var jump_rejected: int = 0
 
 	var minimum_x: int = int(settings["horizontal_border"])
 	var maximum_x: int = (
@@ -150,15 +141,21 @@ func find_reachable_platform_x(
 			next_width
 		)
 
-		if gap > maximum_gap:
+		# reject overlapping platforms that obstruct upward jumps
+		var minimum_gap: float = float(settings["tile_size"])
+
+		if gap < minimum_gap or gap > maximum_gap:
 			continue
 
+		# test the jump before the candidate platform is placed
 		if not jump_test.call(
 			previous_platform,
 			candidate_x,
 			next_width,
-			next_y
+			next_y,
+			false
 		):
+			jump_rejected += 1
 			continue
 
 		candidates.append(candidate_x)

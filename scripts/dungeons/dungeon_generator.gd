@@ -185,6 +185,9 @@ func generate_dungeon() -> void:
 		return
 
 	var generation_succeeded: bool = false
+	# track generation time
+	# start measuring generation time
+	var generation_start_usec = Time.get_ticks_usec()
 
 	for attempt in range(40):
 		main_path.clear()
@@ -259,7 +262,10 @@ func generate_dungeon() -> void:
 		if generate_rock_formations:
 			geometry_generator.generate_formations()
 			geometry_generator.cleanup_formation_corners()
+			geometry_generator.add_surface_variations()
 
+		# create additional passages for optional exploration
+		geometry_generator.generate_exploration_passages()
 
 		# generate optional platform branches
 		if generate_optional_branches:
@@ -323,6 +329,11 @@ func generate_dungeon() -> void:
 	print("optional branches: ", optional_branches.size())
 	print("loot locations: ", loot_positions.size())
 	print("generation seed: ", rng.seed)
+	
+	# calculate elapsed generation time
+	var elapsed_seconds = float(Time.get_ticks_usec() - generation_start_usec) / 1000000.0
+
+	print("generation time: %.3f seconds" % elapsed_seconds)
 
 
 
@@ -563,14 +574,16 @@ func merge_route_platforms(route_grid: Array[Array]) -> void:
 			main_path[index + 1]
 		)
 
-	# restore every route platform after carving overlapping jump corridors
-	for y in range(total_height):
-		for x in range(total_width):
-			if (
-				is_inside_playable_area(x, y)
-				and route_grid[y][x] == 1
-			):
-				dungeon_grid[y][x] = 1
+	# restore only the top surface of each main route platform
+	# deeper platform cells can obstruct jumps between platforms
+	for platform in main_path:
+		var platform_x: int = int(platform["x"])
+		var platform_y: int = int(platform["y"])
+		var platform_width: int = int(platform["width"])
+
+		for x in range(platform_x, platform_x + platform_width):
+			if is_inside_playable_area(x, platform_y):
+				dungeon_grid[platform_y][x] = 1
 
 
 # carves a narrow corridor following the validator's jump simulation
@@ -623,7 +636,8 @@ func carve_jump_corridor(
 
 	var vertical_speed: float = float(player.get("jump_velocity"))
 	var gravity_value: float = float(player.get("gravity"))
-	var horizontal_speed: float = float(player.get("platformer_run_speed"))
+	# carve the trajectory using the same speed as the movement validator
+	var horizontal_speed: float = float(player.get("platformer_speed"))
 	var step: float = jump_simulation_step
 
 	var target_surface_y: float = float(target_y * tile_size)
@@ -635,11 +649,17 @@ func carve_jump_corridor(
 		vertical_speed += gravity_value * step
 		elapsed_time += step
 
-		# stop once the player reaches the target platform
+		# carve the exact landing position before stopping
 		if (
 			vertical_speed > 0.0
 			and position.y + half_height >= target_surface_y
 		):
+			var landing_position: Vector2 = Vector2(
+				position.x,
+				target_surface_y - half_height
+			)
+
+			clear_jump_position(landing_position)
 			break
 
 		# carve the player's collision bounds with a one-tile margin

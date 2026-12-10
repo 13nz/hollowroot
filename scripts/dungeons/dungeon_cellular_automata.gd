@@ -146,7 +146,7 @@ func generate_rock_cells(
 	return rock_cells
 
 
-# removes isolated cells and one-tile protrusions while preserving thick formations
+# removes isolated cells while preserving cells that belong to thick formations
 func clean_rock_features(
 	cave_grid: Array[Array],
 	grid_width: int,
@@ -166,6 +166,7 @@ func clean_rock_features(
 			var absolute_x: int = x + horizontal_border
 			var absolute_y: int = y + vertical_border
 
+			# keep the guaranteed route and its clearance free of rock
 			if is_route_protected(
 				absolute_x,
 				absolute_y,
@@ -182,6 +183,7 @@ func clean_rock_features(
 				or y == grid_height - 1
 			)
 
+			# preserve solid outer boundaries
 			if is_boundary and boundary_rock:
 				row.append(1)
 				continue
@@ -203,9 +205,27 @@ func clean_rock_features(
 			)
 
 			if cave_grid[y][x] == 1:
-				# remove thin protrusions and cells connected at only one edge
+				# preserve cells that belong to a substantial rock formation
+				var belongs_to_thick_formation: bool = (
+					belongs_to_solid_2x2_block(
+						cave_grid,
+						x,
+						y,
+						grid_width,
+						grid_height
+					)
+				)
+
+				# retain strong connections even when they do not form a 2x2 block
+				var has_strong_connections: bool = (
+					cardinal_count >= 2 and neighbor_count >= 4
+				)
+
 				row.append(
-					1 if cardinal_count >= 2 and neighbor_count >= 4 else 0
+					1 if (
+						belongs_to_thick_formation
+						or has_strong_connections
+					) else 0
 				)
 			else:
 				# fill completely enclosed one-cell gaps
@@ -214,6 +234,7 @@ func clean_rock_features(
 		cleaned_grid.append(row)
 
 	return cleaned_grid
+
 
 
 # checks whether a rock cell belongs to at least one completely solid 2x2 block
