@@ -28,6 +28,11 @@ enum MovementMode {
 
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
 
+@export_category("camera")
+@export var camera_follow_player: bool = true
+
+@onready var camera: Camera2D = $Camera2D
+
 # stores the direction the player is facing
 var facing_direction: Vector2 = Vector2.DOWN
 
@@ -40,6 +45,9 @@ var dash_timer: float = 0.0
 # prevents multiple dashes during one jump
 var has_air_dashed: bool = false
 
+func _ready() -> void:
+	# enable the player camera only when following is desired
+	camera.enabled = camera_follow_player
 
 func _physics_process(delta: float) -> void:
 	# selects movement type depending on area

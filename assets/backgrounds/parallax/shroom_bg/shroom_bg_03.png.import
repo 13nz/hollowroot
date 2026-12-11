@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ckprp5ptv5jhn"
-path="res://.godot/imported/mushroom-random.png-01b56be0bd0637a8a537842971374083.ctex"
+uid="uid://dr0l15o2ntrt1"
+path="res://.godot/imported/shroom_bg_03.png-d814048945b2ceb8481bc44cc1503cb5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/tilemaps/mushroom-random/mushroom-random.png"
-dest_files=["res://.godot/imported/mushroom-random.png-01b56be0bd0637a8a537842971374083.ctex"]
+source_file="res://assets/backgrounds/parallax/shroom_bg/shroom_bg_03.png"
+dest_files=["res://.godot/imported/shroom_bg_03.png-d814048945b2ceb8481bc44cc1503cb5.ctex"]
 
 [params]
 

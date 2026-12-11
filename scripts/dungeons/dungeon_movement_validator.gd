@@ -62,7 +62,6 @@ func can_traverse_one_way(
 	)
 
 
-
 # simulates a jump using the player's actual movement values
 func is_jump_clear(
 	source_platform: Dictionary,

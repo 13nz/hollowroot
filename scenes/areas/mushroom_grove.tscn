@@ -8,7 +8,7 @@
 size = Vector2(131.5, 464)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_i0wdb"]
-size = Vector2(572, 29)
+size = Vector2(572, 40)
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_bi050"]
 radius = 71.0
@@ -20,7 +20,7 @@ height = 110.0
 
 [node name="MushroomGrove" type="Node2D" unique_id=1888866222]
 
-[node name="Background" type="Sprite2D" parent="." unique_id=1517926897]
+[node name="Mushroom" type="Sprite2D" parent="." unique_id=1517926897]
 texture = ExtResource("1_3tsae")
 
 [node name="Environment" type="Node2D" parent="." unique_id=373067280]
@@ -48,7 +48,7 @@ collision_layer = 2
 collision_mask = 5
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Environment/CollisionBodies/StaticBody2D3" unique_id=1056802434]
-position = Vector2(10, 232.5)
+position = Vector2(10, 227)
 shape = SubResource("RectangleShape2D_i0wdb")
 
 [node name="StaticBody2D5" type="StaticBody2D" parent="Environment/CollisionBodies" unique_id=1730230663]
@@ -67,6 +67,14 @@ collision_mask = 5
 position = Vector2(6, 95)
 shape = SubResource("CapsuleShape2D_bi050")
 
+[node name="StaticBody2D6" type="StaticBody2D" parent="Environment/CollisionBodies" unique_id=525180144]
+collision_layer = 2
+collision_mask = 5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Environment/CollisionBodies/StaticBody2D6" unique_id=1804342456]
+position = Vector2(171, 239)
+shape = SubResource("CapsuleShape2D_bi050")
+
 [node name="DungeonEntrance" type="Area2D" parent="Environment" unique_id=227537689]
 collision_layer = 32
 script = ExtResource("2_d7b7v")
@@ -83,3 +91,8 @@ position = Vector2(-2, 182)
 
 [node name="Player" parent="." unique_id=2024297827 instance=ExtResource("3_c4shu")]
 position = Vector2(-2, 182)
+camera_follow_player = false
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1816770899]
+position = Vector2(0, 47)
+zoom = Vector2(2.5, 2.5)
