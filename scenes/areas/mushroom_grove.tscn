@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cj53o2gcxqjua"]
 
-[ext_resource type="Texture2D" uid="uid://hkeysmhwk6qd" path="res://assets/areas/shroom_main_area.png" id="1_3tsae"]
+[ext_resource type="Texture2D" uid="uid://hkeysmhwk6qd" path="res://assets/hubs/shroom_main_area.png" id="1_3tsae"]
 [ext_resource type="Script" uid="uid://bqjgg4dj04wjn" path="res://scripts/areas/dungeon_entrance.gd" id="2_d7b7v"]
 [ext_resource type="PackedScene" uid="uid://c43yc6j1vmimh" path="res://scenes/player/player.tscn" id="3_c4shu"]
 
